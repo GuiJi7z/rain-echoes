@@ -5,6 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="icon" href="favicon.ico" sizes="any" />
+<meta name="description" content="23:47，暴雨，门铃响了第三次。一个文字悬疑故事：观察线索，做出选择，走向 7 个不同结局。" />
+<meta name="author" content="GuiJi7z" />
+<meta name="theme-color" content="#0b1122" />
+<link rel="canonical" href="https://at7th.bot.cd/rain-knock" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="manifest" href="site.webmanifest" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="雨夜回响 · Rain Echoes" />
+<meta property="og:title" content="雨夜敲门人 · 一个雨夜短篇" />
+<meta property="og:description" content="一个雨夜，三次门铃，7 个结局。你能看清门外的人吗？" />
+<meta property="og:url" content="https://at7th.bot.cd/rain-knock" />
+<meta property="og:image" content="https://at7th.bot.cd/screenshots/rain-knock.png" />
+<meta property="og:image:width" content="1280" />
+<meta property="og:image:height" content="720" />
+<meta property="og:locale" content="zh_CN" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="雨夜敲门人 · 一个雨夜短篇" />
+<meta name="twitter:description" content="一个雨夜，三次门铃，7 个结局。你能看清门外的人吗？" />
+<meta name="twitter:image" content="https://at7th.bot.cd/screenshots/rain-knock.png" />
 <title>雨夜敲门人 · 一个雨夜短篇</title>
 <style>
   :root{
@@ -284,6 +303,8 @@
   }
   .link-btn:hover{ color:#e6c193; border-color:rgba(217,160,102,.65); }
   .screen .link-btn{ margin-top:16px; display:inline-block; }
+  #continueBtn{ display:block; margin:14px auto 0; }
+  #continueBtn[hidden]{ display:none; }
 
   /* ---------- 结局册 ---------- */
   .modal{
@@ -372,6 +393,7 @@
     <p class="lede">23:47，暴雨。<br>你独居在六楼。<br>门铃响了第三次。</p>
     <p class="tip">观察，判断，然后选择。<br>有些细节，只有在你愿意多看一眼的时候才会出现。</p>
     <button id="startBtn" class="start-btn" type="button">开始故事</button>
+    <button id="continueBtn" class="link-btn" type="button" hidden>继续上次进度</button>
     <p class="meta">约 15 分钟 · 7 个结局 · 进度自动保存</p>
     <button id="startGalleryBtn" class="link-btn" type="button">查看结局册</button>
   </div>
@@ -397,6 +419,7 @@ const story = $('story');
 const choices = $('choices');
 const startScreen = $('startScreen');
 const startBtn = $('startBtn');
+const continueBtn = $('continueBtn');
 const restartBtn = $('restartBtn');
 const clueStat = $('clueStat');
 const endCount = $('endCount');
@@ -411,6 +434,7 @@ const statGalleryBtn = $('statGalleryBtn');
 
 const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SAVE_KEY = 'rain-knock-endings-v1';
+const RESUME_KEY = 'rain-knock-resume-v1';
 
 /* ---------- 雨（独立雨滴） ---------- */
 const rainCanvas = $('rain');
@@ -740,6 +764,42 @@ function saveUnlocked(){
   } catch (e) {}
 }
 
+/* ---------- 断点续读 ---------- */
+function saveResume(nodeId){
+  const node = NODES[nodeId];
+  if (!node || node.end) return;
+  try {
+    localStorage.setItem(RESUME_KEY, JSON.stringify({
+      node: nodeId,
+      clues: Array.from(clues),
+      consumed: Array.from(consumed)
+    }));
+  } catch (e) {}
+}
+function loadResume(){
+  try {
+    const raw = localStorage.getItem(RESUME_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || !NODES[d.node] || NODES[d.node].end) return null;
+    return {
+      node: d.node,
+      clues: new Set(Array.isArray(d.clues) ? d.clues.filter(id => CLUES[id]) : []),
+      consumed: new Set(Array.isArray(d.consumed) ? d.consumed.filter(k => typeof k === 'string') : [])
+    };
+  } catch (e){
+    return null;
+  }
+}
+function clearResume(){
+  try { localStorage.removeItem(RESUME_KEY); } catch (e) {}
+}
+function refreshContinueBtn(){
+  const r = loadResume();
+  continueBtn.hidden = !r;
+  startBtn.textContent = r ? '从头开始' : '开始故事';
+}
+
 /* ---------- 界面状态 ---------- */
 function updateStats(){
   clueStat.textContent = '线索 ' + clues.size;
@@ -807,6 +867,8 @@ async function appendNode(id){
   skipAll = RM;
   activeFinish = null;
   const node = NODES[id];
+  if (node.end) clearResume();
+  else saveResume(id);
   choices.innerHTML = '<p class="typing-hint">轻点正文可跳过文字动画</p>';
 
   if (node.chapter){
@@ -899,6 +961,7 @@ function appendClueEntry(clueId, text){
 
 /* ---------- 结局 ---------- */
 function showEnding(id){
+  clearResume();
   const meta = ENDINGS[id];
   const isNew = !unlocked.has(id);
   if (isNew){
@@ -1010,6 +1073,7 @@ window.addEventListener('keydown', (e) => {
 
 /* ---------- 开新局 ---------- */
 function resetGame(){
+  clearResume();
   typingToken++;
   clues = new Set();
   consumed = new Set();
@@ -1053,6 +1117,31 @@ restartBtn.addEventListener('click', () => {
   }
 });
 
+continueBtn.addEventListener('click', () => {
+  const resume = loadResume();
+  if (!resume){
+    refreshContinueBtn();
+    return;
+  }
+  document.body.classList.remove('intro');
+  startScreen.classList.add('hidden');
+  typingToken++;
+  clues = new Set(resume.clues);
+  consumed = new Set(resume.consumed);
+  skipAll = false;
+  activeFinish = null;
+  story.innerHTML = '';
+  choices.innerHTML = '';
+  story.scrollTop = 0;
+  updateStats();
+  const echo = document.createElement('p');
+  echo.className = 'echo';
+  echo.textContent = '› 继续上次进度';
+  story.appendChild(echo);
+  appendNode(resume.node);
+  initAmbient();
+});
+
 startBtn.addEventListener('click', () => {
   document.body.classList.remove('intro');
   startScreen.classList.add('hidden');
@@ -1082,6 +1171,7 @@ function initAmbient(){
 
 /* ---------- 启动 ---------- */
 updateStats();
+refreshContinueBtn();
 
 })();
 </script>

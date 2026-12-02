@@ -5,6 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="icon" href="favicon.ico" sizes="any" />
+<meta name="description" content="按 R 回到 5 秒前，把过去的自己留在时间里。6 关时间回溯平台跳跃，支持键盘与触屏。" />
+<meta name="author" content="GuiJi7z" />
+<meta name="theme-color" content="#0b1122" />
+<link rel="canonical" href="https://at7th.bot.cd/time-rewind" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="manifest" href="site.webmanifest" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="雨夜回响 · Rain Echoes" />
+<meta property="og:title" content="回溯 · Time Rewind" />
+<meta property="og:description" content="6 关时间回溯平台跳跃：按 R 回到 5 秒前，用过去的自己解开现在的机关。" />
+<meta property="og:url" content="https://at7th.bot.cd/time-rewind" />
+<meta property="og:image" content="https://at7th.bot.cd/screenshots/rewind.png" />
+<meta property="og:image:width" content="1280" />
+<meta property="og:image:height" content="720" />
+<meta property="og:locale" content="zh_CN" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="回溯 · Time Rewind" />
+<meta name="twitter:description" content="6 关时间回溯平台跳跃：按 R 回到 5 秒前，用过去的自己解开现在的机关。" />
+<meta name="twitter:image" content="https://at7th.bot.cd/screenshots/rewind.png" />
 <title>回溯 · Time Rewind</title>
 <style>
   :root{ --ink:#e8edf7; --dim:#8b97b3; }
@@ -36,6 +55,60 @@
   }
   .back-link:hover{ color:#e8f0ff; border-color:rgba(120,180,255,.45); background:rgba(20,30,55,.7); }
   .site-title{ color:#66738f; letter-spacing:.14em; white-space:nowrap; }
+  .site-right{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .rotate-tip{ display:none; color:#e0b477; font-size:11px; letter-spacing:.08em; white-space:nowrap; }
+  @media (orientation: portrait) and (pointer: coarse){
+    .site-title{ display:none; }
+    .rotate-tip{ display:inline; }
+  }
+
+  /* ---------- 触屏控件 ---------- */
+  .touch-ui{ position:absolute; inset:0; z-index:4; display:none; pointer-events:none; }
+  .touch-group{
+    position:absolute; bottom:calc(14px + env(safe-area-inset-bottom));
+    display:flex; align-items:flex-end; gap:10px; pointer-events:none;
+  }
+  .touch-left{ left:14px; }
+  .touch-right{ right:14px; }
+  .touch-btn{
+    pointer-events:auto; touch-action:none;
+    user-select:none; -webkit-user-select:none;
+    width:58px; height:58px; border-radius:50%;
+    border:1px solid rgba(130,180,255,.38);
+    background:rgba(8,14,28,.66);
+    color:#dce9ff; font-family:inherit; font-size:21px; line-height:1;
+    box-shadow:0 6px 20px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.04) inset;
+    transition:background .1s, transform .1s, border-color .1s;
+  }
+  .touch-btn.jump{ width:66px; height:66px; font-size:17px; }
+  .touch-btn.rewind{ width:52px; height:52px; font-size:16px; }
+  .touch-btn:active, .touch-btn.pressed{
+    background:rgba(80,150,255,.35);
+    border-color:rgba(150,210,255,.75);
+    transform:scale(.94);
+  }
+  @media (pointer: coarse){
+    .touch-ui{ display:block; }
+  }
+
+  /* ---------- 关卡菜单 ---------- */
+  .menu{ display:flex; flex-direction:column; align-items:center; gap:12px; margin:2px auto 18px; }
+  .level-grid{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:360px; }
+  .level-btn{
+    width:40px; height:36px; border-radius:8px; cursor:pointer;
+    border:1px solid rgba(140,180,255,.28); background:rgba(18,28,52,.7);
+    color:#cfe0ff; font-family:inherit; font-size:13px; font-weight:600;
+    transition:border-color .15s, background .15s, color .15s;
+  }
+  .level-btn:hover:not(:disabled){ border-color:rgba(120,190,255,.7); background:rgba(40,70,120,.6); color:#eef6ff; }
+  .level-btn:disabled{ opacity:.3; cursor:not-allowed; }
+  .progress-note{ margin:0; color:#8f9cba; font-size:12px; }
+  .link-reset{
+    appearance:none; background:none; border:none; cursor:pointer;
+    font-family:inherit; font-size:12px; color:#7f8dab;
+    text-decoration:underline; text-underline-offset:4px; padding:4px;
+  }
+  .link-reset:hover{ color:#e0b477; }
   canvas{ display:block; width:100%; height:auto; border-radius:16px;
     box-shadow:0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(140,170,230,.12) inset, 0 0 120px rgba(70,120,255,.08);
     background:#0a0e1c; }
@@ -57,6 +130,8 @@
     font-family:inherit; font-size:12px; color:#dce6ff; box-shadow:0 1px 0 rgba(255,255,255,.06) inset; }
   .tip{ margin:0 auto 24px; max-width:540px; color:#8f9cba; font-size:13.5px; line-height:1.9; }
   .tip b{ color:#cfe3ff; font-weight:600; }
+  .control-line{ margin:0 auto 14px; max-width:560px; color:#c9d4ea; font-size:13px; line-height:1.9; }
+  .tip.tip-compact{ margin:0 auto 18px; font-size:13px; line-height:1.8; }
   button.cta{ appearance:none; border:none; cursor:pointer; font-family:inherit;
     padding:12px 46px; border-radius:999px; font-size:15px; letter-spacing:.22em; text-indent:.22em;
     color:#060b16; font-weight:700;
@@ -74,12 +149,25 @@
 </head>
 <body>
 <header class="site-bar">
-  <a class="back-link" href="index.html">← 返回合集</a>
-  <span class="site-title">雨夜回响 · 回溯</span>
+  <a class="back-link" id="backLink" href="index.html">← 返回合集</a>
+  <span class="site-right">
+    <span class="site-title">雨夜回响 · 回溯</span>
+    <span class="rotate-tip">建议横屏游玩</span>
+  </span>
 </header>
 <div id="stage">
   <canvas id="game" width="960" height="540"></canvas>
   <div id="overlay" class="hidden"></div>
+  <div id="touchUI" class="touch-ui" aria-label="触屏控制">
+    <div class="touch-group touch-left">
+      <button type="button" class="touch-btn" data-key="left" aria-label="向左">◀</button>
+      <button type="button" class="touch-btn" data-key="right" aria-label="向右">▶</button>
+    </div>
+    <div class="touch-group touch-right">
+      <button type="button" class="touch-btn rewind" data-key="rewind" aria-label="回溯">R</button>
+      <button type="button" class="touch-btn jump" data-key="jump" aria-label="跳跃">跳</button>
+    </div>
+  </div>
 </div>
 <script>
 (() => {
@@ -104,10 +192,12 @@ canvas.height = H * DPR;
 ctx.scale(DPR, DPR);
 
 const overlay = document.getElementById('overlay');
+const TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
 /* ---------- 输入 ---------- */
 const keys = {};
-let state = 'title';   // title | playing | dead | clear | win
+const touchInput = { left: false, right: false };
+let state = 'title';   // title | playing | dead | clear | paused | win
 let levelIndex = 0;
 let level = null;
 let player = null;
@@ -120,6 +210,9 @@ let ghostsSpawned = 0;
 let enemies = [];
 let shardCollected = new Set();
 let deaths = 0;
+let unlocked = 0;
+let savedShards = new Set();
+const PROGRESS_KEY = 'rain-echoes-progress-v1';
 
 let time = 0;
 let toast = null, toastT = 0;
@@ -290,6 +383,67 @@ function toggleMute(){
   showToast(muted ? '已静音 · 按 M 恢复' : '声音已开启');
 }
 
+/* ---------- 进度存档 ---------- */
+function loadProgress(){
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') return;
+    unlocked = clamp(parseInt(d.unlocked, 10) || 0, 0, LEVELS.length);
+    savedShards = new Set(Array.isArray(d.shards)
+      ? d.shards.filter(i => Number.isInteger(i) && i >= 0 && i < LEVELS.length)
+      : []);
+  } catch(e){}
+}
+function persistProgress(){
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({
+      unlocked,
+      shards: Array.from(savedShards)
+    }));
+  } catch(e){}
+}
+function clearProgress(){
+  unlocked = 0;
+  savedShards = new Set();
+  try { localStorage.removeItem(PROGRESS_KEY); } catch(e){}
+}
+
+/* ---------- 触屏 ---------- */
+function setupTouchControls(){
+  const ui = document.getElementById('touchUI');
+  if (!ui) return;
+  ui.querySelectorAll('.touch-btn').forEach(btn => {
+    const key = btn.dataset.key;
+    const down = (e) => {
+      e.preventDefault();
+      btn.classList.add('pressed');
+      if (btn.setPointerCapture && e.pointerId != null){
+        try { btn.setPointerCapture(e.pointerId); } catch(err){}
+      }
+      if (key === 'left') touchInput.left = true;
+      else if (key === 'right') touchInput.right = true;
+      else if (key === 'jump'){
+        if (state === 'playing') player.jumpBuf = 0.12;
+      } else if (key === 'rewind'){
+        tryRewind();
+      }
+    };
+    const up = (e) => {
+      e.preventDefault();
+      btn.classList.remove('pressed');
+      if (key === 'left') touchInput.left = false;
+      else if (key === 'right') touchInput.right = false;
+    };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointercancel', up);
+    btn.addEventListener('lostpointercapture', up);
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+}
+
 /* ---------- 粒子 ---------- */
 function spawnBurst(x, y, n, opt){
   opt = opt || {};
@@ -349,6 +503,9 @@ function loadLevel(i){
   lastPressed = pressed.slice();
   updatePressed();
   rewindFx = 0; shake = 0; deadT = 0; clearT = 0;
+  touchInput.left = false;
+  touchInput.right = false;
+  document.querySelectorAll('.touch-btn.pressed').forEach(b => b.classList.remove('pressed'));
   showToast(level.name);
 }
 
@@ -421,8 +578,8 @@ function updateEnemies(dt){
 }
 
 function updatePlayer(dt){
-  const left = keys['KeyA'] || keys['ArrowLeft'];
-  const right = keys['KeyD'] || keys['ArrowRight'];
+  const left = keys['KeyA'] || keys['ArrowLeft'] || touchInput.left;
+  const right = keys['KeyD'] || keys['ArrowRight'] || touchInput.right;
   const dir = (right ? 1 : 0) - (left ? 1 : 0);
   if (dir !== 0) player.face = dir;
   player.vx = dir * MOVE;
@@ -530,6 +687,8 @@ function checkHazards(){
     const s = level.shard;
     if (overlapRect(playerRect(), { x: s.x - 5, y: s.y - 5, w: s.w + 10, h: s.h + 10 })){
       shardCollected.add(levelIndex);
+      savedShards.add(levelIndex);
+      persistProgress();
       tone(880, 0.12, 'triangle', 0.04, 1400);
       setTimeout(() => tone(1320, 0.12, 'sine', 0.035, 1800), 90);
       spawnBurst(s.x + s.w / 2, s.y + s.h / 2, 22,
@@ -639,6 +798,8 @@ function tick(dt){
   } else if (state === 'clear'){
     clearT -= dt;
     if (clearT <= 0){
+      unlocked = Math.max(unlocked, levelIndex + 1);
+      persistProgress();
       if (levelIndex >= LEVELS.length - 1){
         state = 'win';
         showWin();
@@ -1120,16 +1281,23 @@ function drawHUD(){
     ctx.fillText(line, W / 2, 51 + i * 17);
   });
 
-  // 底部：碎片 + 按键说明
-  ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(255,209,102,.8)';
-  ctx.font = '11.5px "Microsoft YaHei",sans-serif';
-  ctx.fillText('◆ 记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS, 24, H - 14);
+  // 底部：碎片 + 按键说明（触屏下改到左上并隐藏说明）
+  if (TOUCH){
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,209,102,.8)';
+    ctx.font = '11.5px "Microsoft YaHei",sans-serif';
+    ctx.fillText('◆ 记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS, 24, 96);
+  } else {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,209,102,.8)';
+    ctx.font = '11.5px "Microsoft YaHei",sans-serif';
+    ctx.fillText('◆ 记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS, 24, H - 14);
 
-  ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(180,198,230,.35)';
-  ctx.font = '11.5px "Microsoft YaHei",sans-serif';
-  ctx.fillText('A/D 移动 · 空格 跳 · R 回溯 · P 暂停 · M 静音 · T 重来', W - 24, H - 14);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(180,198,230,.35)';
+    ctx.font = '11.5px "Microsoft YaHei",sans-serif';
+    ctx.fillText('A/D 移动 · 空格 跳 · R 回溯 · P 暂停 · M 静音 · T 重来', W - 24, H - 14);
+  }
 
   ctx.restore();
 }
@@ -1255,36 +1423,97 @@ function drawPause(){
 
 /* ---------- 界面 ---------- */
 function showTitle(){
+  loadProgress();
   overlay.classList.remove('hidden');
+
+  const hasProgress = unlocked > 0 || savedShards.size > 0;
+  const continueIndex = unlocked >= LEVELS.length ? 0 : Math.min(unlocked, LEVELS.length - 1);
+  const continueLabel = unlocked >= LEVELS.length ? '再玩一次' : '继续 · 第 ' + (continueIndex + 1) + ' 关';
+  const menu = hasProgress
+    ? '<div class="menu">' +
+        '<button class="cta" id="continueBtn">' + continueLabel + '</button>' +
+        '<div class="level-grid">' +
+          LEVELS.map((l, i) =>
+            '<button type="button" class="level-btn" data-level="' + i + '"' +
+            (i > unlocked ? ' disabled' : '') + '>' + (i + 1) + '</button>'
+          ).join('') +
+        '</div>' +
+        '<p class="progress-note">已通关 ' + Math.min(unlocked, LEVELS.length) + ' / ' + LEVELS.length +
+          ' · 记忆碎片 ' + savedShards.size + ' / ' + TOTAL_SHARDS + '</p>' +
+        '<button type="button" class="link-reset" id="resetProgressBtn">从头开始（清除进度）</button>' +
+      '</div>'
+    : '';
+
+  const help = hasProgress
+    ? '<p class="control-line">A/D 或 ←/→ 移动 · 空格 跳跃 · R 回溯 · P 暂停 · M 静音 · T 重开</p>' +
+      '<p class="tip tip-compact">按 <b>R</b> 倒流 5 秒；过去的你会重演动作并定格。手机可使用屏幕按钮。</p>'
+    : '<div class="how">' +
+        '<div><kbd>A</kbd><kbd>D</kbd><span>/</span><kbd>←</kbd><kbd>→</kbd><span>移动</span></div>' +
+        '<div><kbd>空格</kbd><span>跳跃</span></div>' +
+        '<div><kbd>R</kbd><span>回溯 5 秒，留下“过去的你”</span></div>' +
+        '<div><kbd>T</kbd><span>重开本关</span></div>' +
+        '<div><kbd>P</kbd><span>暂停</span><kbd>M</kbd><span>静音</span></div>' +
+      '</div>' +
+      '<p class="tip">按下 <b>R</b>，时间会倒流 5 秒：你回到过去，<br>' +
+      '而刚才那 5 秒里的你，会重演一遍自己的动作，然后<b>定格</b>在最后的位置。</p>';
+
   overlay.innerHTML = '<div class="panel">' +
     '<h1 class="logo">回溯</h1>' +
     '<p class="sub">TIME REWIND</p>' +
-    '<div class="how">' +
-      '<div><kbd>A</kbd><kbd>D</kbd><span>/</span><kbd>←</kbd><kbd>→</kbd><span>移动</span></div>' +
-      '<div><kbd>空格</kbd><span>跳跃</span></div>' +
-      '<div><kbd>R</kbd><span>回溯 5 秒，留下“过去的你”</span></div>' +
-      '<div><kbd>T</kbd><span>重开本关</span></div>' +
-      '<div><kbd>P</kbd><span>暂停</span><kbd>M</kbd><span>静音</span></div>' +
-    '</div>' +
-    '<p class="tip">按下 <b>R</b>，时间会倒流 5 秒：你回到过去，<br>' +
-    '而刚才那 5 秒里的你，会重演一遍自己的动作，然后<b>定格</b>在最后的位置。</p>' +
-    '<button class="cta" id="startBtn">开 始</button>' +
-    '<p class="hintline">6 关 · 6 枚记忆碎片 · 建议使用电脑键盘</p>' +
+    menu +
+    help +
+    (hasProgress ? '' : '<button class="cta" id="startBtn">开 始</button>') +
+    '<p class="hintline">6 关 · 6 枚记忆碎片 · 键盘 / 触屏</p>' +
     '</div>';
-  document.getElementById('startBtn').addEventListener('click', () => {
-    initAudio();
-    startGame();
-  });
+
+  if (hasProgress){
+    document.getElementById('continueBtn').addEventListener('click', () => {
+      initAudio();
+      startAtLevel(continueIndex);
+    });
+    overlay.querySelectorAll('.level-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        initAudio();
+        startAtLevel(parseInt(btn.dataset.level, 10));
+      });
+    });
+    document.getElementById('resetProgressBtn').addEventListener('click', () => {
+      if (window.confirm('清除所有通关进度和记忆碎片？')){
+        initAudio();
+        startNewRun();
+      }
+    });
+  } else {
+    document.getElementById('startBtn').addEventListener('click', () => {
+      initAudio();
+      startAtLevel(0);
+    });
+  }
 }
 
-function startGame(){
+function beginLevel(i){
+  if (i < 0 || i >= LEVELS.length) i = 0;
   ghostsSpawned = 0;
-  shardCollected = new Set();
   deaths = 0;
-  loadLevel(0);
+  shardCollected = new Set(savedShards);
+  loadLevel(i);
   state = 'playing';
   overlay.classList.add('hidden');
   overlay.innerHTML = '';
+}
+
+function startAtLevel(i){
+  beginLevel(i);
+}
+
+function startNewRun(){
+  clearProgress();
+  beginLevel(0);
+}
+
+function startGame(){
+  beginLevel(0);
 }
 
 function showWin(){
@@ -1309,7 +1538,11 @@ window.addEventListener('keydown', (e) => {
   initAudio();
 
   if (state === 'title'){
-    if (e.code === 'Enter' || e.code === 'Space') startGame();
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    if (e.code === 'Enter' || e.code === 'Space'){
+      const idx = unlocked >= LEVELS.length ? 0 : Math.min(unlocked, LEVELS.length - 1);
+      startAtLevel(idx);
+    }
     return;
   }
   if (state === 'win'){
@@ -1345,6 +1578,16 @@ window.addEventListener('pointerdown', initAudio);
 loadLevel(0);
 state = 'title';
 showTitle();
+setupTouchControls();
+
+const backLink = document.getElementById('backLink');
+if (backLink){
+  backLink.addEventListener('click', (e) => {
+    if (state === 'playing' || state === 'paused' || state === 'dead' || state === 'clear'){
+      if (!window.confirm('离开当前关卡？已通关的关卡和记忆碎片会保存。')) e.preventDefault();
+    }
+  });
+}
 
 let lastT = performance.now();
 let acc = 0;
@@ -1375,13 +1618,23 @@ window.__rewind = {
   get deaths(){ return deaths; },
   get muted(){ return muted; },
   get toast(){ return toast; },
+  get progress(){ return { unlocked, shards: Array.from(savedShards) }; },
+  get touch(){ return { left: touchInput.left, right: touchInput.right }; },
   get historyCount(){ return history.length; },
   get pressed(){ return pressed.slice(); },
   keys,
+  touchInput,
   step(n){ for (let i = 0; i < (n || 1); i++) tick(STEP); },
   render(){ draw(); },
   rewind(){ tryRewind(); },
   start(){ startGame(); },
+  startAt(i){ startAtLevel(i); },
+  resetProgress(){ clearProgress(); },
+  setProgress(u, shards){
+    unlocked = clamp(parseInt(u, 10) || 0, 0, LEVELS.length);
+    savedShards = new Set((shards || []).filter(i => Number.isInteger(i) && i >= 0 && i < LEVELS.length));
+    showTitle();
+  },
   loadLevel(i){ loadLevel(i); state = 'playing'; },
   reset(){ loadLevel(levelIndex); state = 'playing'; }
 };

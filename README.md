@@ -8,6 +8,7 @@
 
 - 主站：**https://at7th.bot.cd/**
 - 备用：**https://rain-echoes.pages.dev/**
+- 镜像：**https://guiji7z.github.io/rain-echoes/**
 
 也可以直接打开：[回溯](https://at7th.bot.cd/time-rewind) · [雨夜敲门人](https://at7th.bot.cd/rain-knock)
 
@@ -27,7 +28,7 @@
 
 1. 下载或克隆本仓库
 2. 双击 `index.html`
-3. 建议使用 Chrome / Edge；《回溯》需要键盘
+3. 建议使用 Chrome / Edge；《回溯》支持键盘和手机触屏
 
 也可以用任意静态服务器：
 
@@ -43,7 +44,9 @@ python -m http.server 8000
 - `A/D` 或 `←/→` 移动，`空格/W` 跳跃
 - `R` 回溯 5 秒，`T` 重开本关
 - `P` 暂停，`M` 静音
+- 手机端提供屏幕按钮，横屏体验更佳
 - 6 关，最多同时留下 3 个分身
+- 通关进度和记忆碎片自动保存，标题页可继续或选关
 - 通关界面统计记忆碎片、死亡次数与分身总数
 
 ## 雨夜敲门人
@@ -53,6 +56,7 @@ python -m http.server 8000
 - 在猫眼后观察细节、给门卫打电话，用线索解锁新的推理选项
 - 7 个结局，包含一个隐藏结局和一个余味结局
 - 结局自动保存在浏览器，结局册会给出未解锁提示
+- 中途退出会自动保存当前进度，下次可以从开场页继续
 - 一周目约 15 分钟
 
 ## 项目结构
@@ -63,15 +67,23 @@ time-rewind.html    回溯
 rain-knock.html     雨夜敲门人
 favicon.ico         站点图标（16/32/48/64）
 favicon.svg         矢量站点图标
-screenshots/        README 截图
+apple-touch-icon.png
+icons/              PWA 图标
+site.webmanifest    PWA 配置
+screenshots/        README 截图与分享封面
 ```
 
 ## 说明
 
 - 纯 HTML / CSS / JavaScript，无外部依赖，可离线运行
 - 《回溯》的音效由 WebAudio 实时合成，可在游戏内按 `M` 静音
-- 结局收集进度保存在浏览器 `localStorage`
+- 结局收集和断点进度保存在浏览器 `localStorage`
+- 支持添加到手机主屏幕（PWA）
 - 桌面端 Chrome / Edge 体验最佳
+
+## 反馈
+
+发现问题或有建议，欢迎在 [Issues](https://github.com/GuiJi7z/rain-echoes/issues) 提出。
 
 ## License
 

@@ -62,6 +62,8 @@ index.html          合集入口
 time-rewind.html    回溯
 rain-knock.html     雨夜敲门人
 play.bat            Windows 双击启动
+favicon.ico         站点图标（16/32/48/64）
+favicon.svg         矢量站点图标
 screenshots/        README 截图
 ```
 

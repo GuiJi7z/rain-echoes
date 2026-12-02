@@ -56,6 +56,15 @@
   .back-link:hover{ color:#e8f0ff; border-color:rgba(120,180,255,.45); background:rgba(20,30,55,.7); }
   .site-title{ color:#66738f; letter-spacing:.14em; white-space:nowrap; }
   .site-right{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .pause-btn{
+    appearance:none; cursor:pointer; flex:0 0 auto;
+    width:30px; height:30px; border-radius:50%;
+    border:1px solid rgba(140,170,230,.2);
+    background:rgba(10,16,32,.55);
+    color:#aebbd8; font-family:inherit; font-size:10px; letter-spacing:.02em;
+    line-height:1; transition:color .15s, border-color .15s, background .15s;
+  }
+  .pause-btn:hover{ color:#e8f0ff; border-color:rgba(120,180,255,.45); background:rgba(20,30,55,.7); }
   .rotate-tip{ display:none; color:#e0b477; font-size:11px; letter-spacing:.08em; white-space:nowrap; }
   @media (orientation: portrait) and (pointer: coarse){
     .site-title{ display:none; }
@@ -90,6 +99,33 @@
   @media (pointer: coarse){
     .touch-ui{ display:block; }
   }
+
+  /* ---------- 暂停菜单 ---------- */
+  .pause-menu{
+    position:absolute; inset:0; z-index:6; display:flex;
+    align-items:center; justify-content:center; padding:4%;
+    background:rgba(5,8,16,.86); border-radius:16px;
+  }
+  .pause-menu.hidden{ display:none; }
+  .pause-panel{ width:min(430px,100%); text-align:center; max-height:100%; overflow-y:auto; }
+  .pause-kicker{
+    margin:0 0 4px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    font-size:10px; letter-spacing:.34em; color:#6f7a8d;
+  }
+  .pause-panel h2{
+    margin:0 0 18px; font-size:28px; letter-spacing:.24em; text-indent:.24em;
+    color:#eaf3ff; font-weight:700;
+  }
+  .pause-menu .cta{ width:100%; }
+  .pause-actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+  .pause-actions button{
+    appearance:none; cursor:pointer; font-family:inherit; font-size:13px;
+    color:#cfe0ff; background:rgba(18,28,52,.8);
+    border:1px solid rgba(140,180,255,.25); border-radius:10px;
+    padding:11px 12px; transition:border-color .15s, background .15s, color .15s;
+  }
+  .pause-actions button:hover{ border-color:rgba(120,190,255,.6); background:rgba(40,70,120,.6); color:#eef6ff; }
+  #pauseBackBtn{ color:#e0b477; }
 
   /* ---------- 关卡菜单 ---------- */
   .menu{ display:flex; flex-direction:column; align-items:center; gap:12px; margin:2px auto 18px; }
@@ -152,6 +188,7 @@
 <header class="site-bar">
   <a class="back-link" id="backLink" href="index.html">← 返回合集</a>
   <span class="site-right">
+    <button type="button" id="pauseBtn" class="pause-btn" aria-label="暂停" title="暂停">II</button>
     <span class="site-title">雨夜回响 · 回溯</span>
     <span class="rotate-tip">建议横屏游玩</span>
   </span>
@@ -167,6 +204,19 @@
     <div class="touch-group touch-right">
       <button type="button" class="touch-btn rewind" data-key="rewind" aria-label="回溯">R</button>
       <button type="button" class="touch-btn jump" data-key="jump" aria-label="跳跃">跳</button>
+    </div>
+  </div>
+  <div id="pauseMenu" class="pause-menu hidden" role="dialog" aria-modal="true" aria-label="暂停菜单">
+    <div class="pause-panel">
+      <p class="pause-kicker">PAUSED</p>
+      <h2>暂停</h2>
+      <button class="cta" id="pauseResumeBtn">继续</button>
+      <div class="pause-actions">
+        <button type="button" id="pauseRestartBtn">重开本关</button>
+        <button type="button" id="pauseLevelsBtn">关卡选择</button>
+        <button type="button" id="pauseMuteBtn">静音</button>
+        <button type="button" id="pauseBackBtn">返回合集</button>
+      </div>
     </div>
   </div>
 </div>
@@ -442,6 +492,62 @@ function setupTouchControls(){
     btn.addEventListener('pointercancel', up);
     btn.addEventListener('lostpointercapture', up);
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+}
+
+/* ---------- 暂停菜单 ---------- */
+const pauseMenu = document.getElementById('pauseMenu');
+function updatePauseMute(){
+  const btn = document.getElementById('pauseMuteBtn');
+  if (btn) btn.textContent = muted ? '开启声音' : '静音';
+}
+function openPause(){
+  if (state !== 'playing') return;
+  state = 'paused';
+  updatePauseMute();
+  pauseMenu.classList.remove('hidden');
+}
+function closePause(){
+  if (state !== 'paused') return;
+  state = 'playing';
+  pauseMenu.classList.add('hidden');
+}
+function setPauseVisible(visible){
+  const btn = document.getElementById('pauseBtn');
+  if (btn) btn.style.display = visible ? 'inline-flex' : 'none';
+}
+function setupPauseMenu(){
+  const pauseBtn = document.getElementById('pauseBtn');
+  if (pauseBtn){
+    pauseBtn.addEventListener('click', () => {
+      if (state === 'playing') openPause();
+      else if (state === 'paused') closePause();
+    });
+  }
+  const resume = document.getElementById('pauseResumeBtn');
+  if (resume) resume.addEventListener('click', closePause);
+  const restart = document.getElementById('pauseRestartBtn');
+  if (restart) restart.addEventListener('click', () => {
+    if (state !== 'paused') return;
+    pauseMenu.classList.add('hidden');
+    loadLevel(levelIndex);
+    state = 'playing';
+    showToast('重新开始本关');
+  });
+  const levels = document.getElementById('pauseLevelsBtn');
+  if (levels) levels.addEventListener('click', () => {
+    pauseMenu.classList.add('hidden');
+    state = 'title';
+    showTitle();
+  });
+  const mute = document.getElementById('pauseMuteBtn');
+  if (mute) mute.addEventListener('click', () => {
+    toggleMute();
+    updatePauseMute();
+  });
+  const back = document.getElementById('pauseBackBtn');
+  if (back) back.addEventListener('click', () => {
+    window.location.href = 'index.html';
   });
 }
 
@@ -1404,7 +1510,6 @@ function draw(){
   }
   if (state === 'clear') drawClearBanner();
   if (state === 'dead') drawDeathFx();
-  if (state === 'paused') drawPause();
   drawToast();
 }
 
@@ -1425,6 +1530,7 @@ function drawPause(){
 /* ---------- 界面 ---------- */
 function showTitle(){
   loadProgress();
+  setPauseVisible(false);
   overlay.classList.remove('hidden');
 
   const hasProgress = unlocked > 0 || savedShards.size > 0;
@@ -1502,6 +1608,7 @@ function beginLevel(i){
   state = 'playing';
   overlay.classList.add('hidden');
   overlay.innerHTML = '';
+  setPauseVisible(true);
 }
 
 function startAtLevel(i){
@@ -1518,6 +1625,7 @@ function startGame(){
 }
 
 function showWin(){
+  setPauseVisible(false);
   overlay.classList.remove('hidden');
   overlay.innerHTML = '<div class="panel">' +
     '<h1 class="victory-title">通 关</h1>' +
@@ -1556,12 +1664,12 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (state === 'paused'){
-    if (e.code === 'KeyP' && !e.repeat){ state = 'playing'; showToast('继续'); }
-    if (e.code === 'KeyM' && !e.repeat) toggleMute();
+    if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) closePause();
+    if (e.code === 'KeyM' && !e.repeat){ toggleMute(); updatePauseMute(); }
     return;
   }
   if (e.code === 'KeyP' && !e.repeat && state === 'playing'){
-    state = 'paused';
+    openPause();
     return;
   }
   if (e.code === 'KeyM' && !e.repeat) toggleMute();
@@ -1585,6 +1693,7 @@ loadLevel(0);
 state = 'title';
 showTitle();
 setupTouchControls();
+setupPauseMenu();
 
 const backLink = document.getElementById('backLink');
 if (backLink){

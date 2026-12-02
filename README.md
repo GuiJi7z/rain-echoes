@@ -4,6 +4,13 @@
 
 两个纯前端单文件网页小游戏。无需安装、无需联网、没有构建步骤，下载后双击 `index.html` 即可游玩。
 
+## 在线试玩
+
+- 主站：**https://at7th.bot.cd/**
+- 备用：**https://rain-echoes.pages.dev/**
+
+也可以直接打开：[回溯](https://at7th.bot.cd/time-rewind) · [雨夜敲门人](https://at7th.bot.cd/rain-knock)
+
 <p align="center">
   <img src="screenshots/rewind.png" width="49%" alt="《回溯》第四关：用过去的自己按住按钮，并引开噬影" />
   <img src="screenshots/rain-knock.png" width="49%" alt="《雨夜敲门人》开场" />

@@ -26,7 +26,7 @@
 ## 快速开始
 
 1. 下载或克隆本仓库
-2. 双击 `index.html`（Windows 也可以双击 `play.bat`）
+2. 双击 `index.html`
 3. 建议使用 Chrome / Edge；《回溯》需要键盘
 
 也可以用任意静态服务器：
@@ -61,7 +61,6 @@ python -m http.server 8000
 index.html          合集入口
 time-rewind.html    回溯
 rain-knock.html     雨夜敲门人
-play.bat            Windows 双击启动
 favicon.ico         站点图标（16/32/48/64）
 favicon.svg         矢量站点图标
 screenshots/        README 截图

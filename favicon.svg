@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1122"/>
+      <stop offset="1" stop-color="#141c36"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#59b7ff"/>
+      <stop offset="0.55" stop-color="#9fe8ff"/>
+      <stop offset="1" stop-color="#5f8cff"/>
+    </linearGradient>
+    <linearGradient id="shard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset="0.5" stop-color="#ffd166"/>
+      <stop offset="1" stop-color="#d98a2b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.28" cy="0.18" r="0.85">
+      <stop offset="0" stop-color="#3d7dff" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#3d7dff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip">
+      <rect x="16" y="16" width="480" height="480" rx="104"/>
+    </clipPath>
+  </defs>
+
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="url(#bg)"/>
+
+  <g clip-path="url(#clip)">
+    <rect x="16" y="16" width="480" height="480" fill="url(#glow)"/>
+
+    <g stroke="#8fd0ff" stroke-opacity="0.10" stroke-width="8" stroke-linecap="round">
+      <line x1="342" y1="58" x2="252" y2="190"/>
+      <line x1="398" y1="118" x2="308" y2="250"/>
+      <line x1="150" y1="300" x2="60" y2="432"/>
+      <line x1="372" y1="338" x2="282" y2="470"/>
+    </g>
+
+    <path d="M 385.9 181 A 150 150 0 1 0 385.9 331"
+          fill="none" stroke="url(#ring)" stroke-width="36" stroke-linecap="round"/>
+    <path d="M 373 158 L 409 177 L 371 199 Z" fill="url(#ring)"/>
+
+    <g transform="translate(256 262) rotate(45)">
+      <rect x="-55" y="-55" width="110" height="110" rx="13" fill="url(#shard)"/>
+      <rect x="-55" y="-55" width="110" height="110" rx="13"
+            fill="none" stroke="#fff6d8" stroke-opacity="0.72" stroke-width="4"/>
+    </g>
+
+    <rect x="16" y="16" width="480" height="480" rx="104"
+          fill="none" stroke="#8fd0ff" stroke-opacity="0.16" stroke-width="4"/>
+  </g>
+</svg>

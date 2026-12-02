@@ -145,6 +145,7 @@
   .victory-text{ color:#a9b7d4; line-height:2; font-size:14.5px; margin:0 0 26px; }
   .victory-text b{ color:#e3f1ff; font-weight:600; }
   .small-note{ margin:-10px 0 26px; color:#7f8dab; font-size:12.5px; }
+  .win-levels{ display:block; margin:10px auto 0; }
 </style>
 </head>
 <body>
@@ -1523,10 +1524,15 @@ function showWin(){
     '<p class="victory-text">你终于明白——<br>所谓回溯，不是后悔，<br>而是把<b>过去的自己</b>，借给现在的自己。</p>' +
     '<p class="small-note">记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS + ' · 死亡 ' + deaths + ' 次<br>这一路上，你一共留下了 ' + ghostsSpawned + ' 个过去的自己。</p>' +
     '<button class="cta" id="againBtn">再玩一次</button>' +
+    '<button class="link-reset win-levels" id="levelsBtn">关卡选择</button>' +
     '</div>';
   document.getElementById('againBtn').addEventListener('click', () => {
     initAudio();
     startGame();
+  });
+  document.getElementById('levelsBtn').addEventListener('click', () => {
+    state = 'title';
+    showTitle();
   });
 }
 
@@ -1629,6 +1635,7 @@ window.__rewind = {
   rewind(){ tryRewind(); },
   start(){ startGame(); },
   startAt(i){ startAtLevel(i); },
+  win(){ state = 'win'; showWin(); },
   resetProgress(){ clearProgress(); },
   setProgress(u, shards){
     unlocked = clamp(parseInt(u, 10) || 0, 0, LEVELS.length);

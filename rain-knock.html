@@ -797,7 +797,8 @@ function clearResume(){
 function refreshContinueBtn(){
   const r = loadResume();
   continueBtn.hidden = !r;
-  startBtn.textContent = r ? '从头开始' : '开始故事';
+  continueBtn.textContent = '从头开始';
+  startBtn.textContent = r ? '继续上次进度' : '开始故事';
 }
 
 /* ---------- 界面状态 ---------- */
@@ -927,6 +928,7 @@ function choose(nodeId, idx, c){
     clues.add(c.reveal.clue);
     updateStats();
     appendClueEntry(c.reveal.clue, c.reveal.text);
+    saveResume(nodeId);
     renderChoices(nodeId);
     return;
   }
@@ -1117,14 +1119,7 @@ restartBtn.addEventListener('click', () => {
   }
 });
 
-continueBtn.addEventListener('click', () => {
-  const resume = loadResume();
-  if (!resume){
-    refreshContinueBtn();
-    return;
-  }
-  document.body.classList.remove('intro');
-  startScreen.classList.add('hidden');
+function startFromResume(resume){
   typingToken++;
   clues = new Set(resume.clues);
   consumed = new Set(resume.consumed);
@@ -1139,10 +1134,18 @@ continueBtn.addEventListener('click', () => {
   echo.textContent = '› 继续上次进度';
   story.appendChild(echo);
   appendNode(resume.node);
+}
+
+startBtn.addEventListener('click', () => {
+  const resume = loadResume();
+  document.body.classList.remove('intro');
+  startScreen.classList.add('hidden');
+  if (resume) startFromResume(resume);
+  else resetGame();
   initAmbient();
 });
 
-startBtn.addEventListener('click', () => {
+continueBtn.addEventListener('click', () => {
   document.body.classList.remove('intro');
   startScreen.classList.add('hidden');
   resetGame();

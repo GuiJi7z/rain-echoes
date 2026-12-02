@@ -29,24 +29,7 @@
   }
 
   /* ---------- 雨 ---------- */
-  .rain{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
-  .rain-layer{ position:absolute; inset:-30% -20%; }
-  .l1{
-    background-image:repeating-linear-gradient(100deg,
-      transparent 0 8px, rgba(150,190,240,.08) 8px 9.5px, transparent 9.5px 20px);
-    background-size:340px 340px;
-    animation:rainMove .8s linear infinite;
-    opacity:.55;
-  }
-  .l2{
-    background-image:repeating-linear-gradient(100deg,
-      transparent 0 12px, rgba(190,215,255,.06) 12px 13px, transparent 13px 26px);
-    background-size:420px 420px;
-    animation:rainMove2 .55s linear infinite;
-    opacity:.5;
-  }
-  @keyframes rainMove{ from{ background-position:0 0 } to{ background-position:-60px 340px } }
-  @keyframes rainMove2{ from{ background-position:0 0 } to{ background-position:-90px 420px } }
+  .rain{ position:fixed; inset:0; z-index:0; pointer-events:none; display:block; }
 
   #flash{ position:fixed; inset:0; z-index:30; pointer-events:none; background:rgba(190,210,255,0); }
   #flash.on{ animation:lightning .55s ease-out; }
@@ -63,17 +46,28 @@
     height:100vh; height:100dvh;
     max-width:780px; margin:0 auto;
     display:flex; flex-direction:column;
-    background:linear-gradient(180deg, rgba(8,11,17,.70), rgba(8,11,17,.92));
+    background:linear-gradient(180deg, rgba(8,11,17,.64), rgba(8,11,17,.90));
     box-shadow:0 0 140px rgba(0,0,0,.6);
     border-left:1px solid rgba(150,170,200,.05);
     border-right:1px solid rgba(150,170,200,.05);
   }
+  .intro #app{ visibility:hidden; }
 
   .topbar{
     display:flex; align-items:center; gap:14px;
     padding:16px 14px 12px;
     border-bottom:1px solid var(--line);
   }
+  .back-btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:28px; height:28px; flex:0 0 auto;
+    border-radius:50%; border:1px solid rgba(150,170,200,.2);
+    color:#9aa5b8; text-decoration:none;
+    font-family:var(--sans); font-size:16px; line-height:1;
+    transition:color .15s, border-color .15s, background .15s;
+  }
+  .back-btn:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); background:rgba(217,160,102,.05); }
+  .back-btn:focus-visible{ outline:2px solid rgba(217,160,102,.4); outline-offset:2px; }
   .brand{
     font-size:18px; letter-spacing:.10em; color:#e9e2d3; white-space:nowrap;
   }
@@ -225,7 +219,8 @@
     font-family:var(--sans); font-size:11.5px; color:#6f7a8d;
     margin:0 0 12px;
   }
-  .ending-card .link-btn{ margin:0 0 20px; }
+  .ending-card .start-btn{ display:block; margin:0 auto; }
+  .ending-card .link-btn{ display:block; width:max-content; margin:14px auto 0; }
   .start-btn{
     appearance:none; border:none; cursor:pointer; font-family:var(--sans);
     font-size:14.5px; letter-spacing:.28em; text-indent:.28em;
@@ -243,11 +238,22 @@
   /* ---------- 开始页 ---------- */
   .screen{
     position:fixed; inset:0; z-index:20;
-    display:flex; align-items:center; justify-content:center; padding:24px;
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:64px 24px 24px; overflow-y:auto;
     background:radial-gradient(900px 600px at 50% 30%, rgba(30,40,60,.55), rgba(4,6,10,.96) 70%);
   }
   .screen.hidden{ display:none; }
-  .start-inner{ max-width:540px; text-align:center; animation:pop .6s ease-out; }
+  .screen-back{
+    position:fixed; top:20px; left:24px; z-index:25;
+    font-family:var(--sans); font-size:12px; color:#9aa5b8;
+    text-decoration:none; padding:6px 12px; border-radius:999px;
+    border:1px solid rgba(150,170,200,.18);
+    background:rgba(10,14,22,.6);
+    transition:color .15s, border-color .15s;
+    white-space:nowrap;
+  }
+  .screen-back:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); }
+  .start-inner{ max-width:540px; text-align:center; animation:pop .6s ease-out; margin:auto; }
   @keyframes pop{ from{ transform:translateY(10px); } to{ transform:none; } }
   .kicker{
     font-family:var(--sans); font-size:11.5px; letter-spacing:.42em; text-indent:.42em;
@@ -320,34 +326,37 @@
     #story{ padding:20px 20px 24px; }
     .para{ font-size:16px; line-height:2; }
     .brand span{ display:none; }
-    .topbar{ gap:10px; padding:14px 12px 10px; }
-    .stats{ font-size:11.5px; }
-    #restartBtn{ font-size:11.5px; padding:6px 9px; }
+    .brand{ font-size:16px; }
+    .topbar{ gap:8px; padding:14px 12px 10px; }
+    .stats{ font-size:11px; }
+    .stats .sep{ margin:0 4px; }
+    #restartBtn{ font-size:11px; padding:5px 8px; }
+    .back-btn{ width:26px; height:26px; font-size:15px; }
+    .screen{ padding:56px 18px 18px; }
+    .screen-back{ top:14px; left:14px; }
     #choices{ max-height:42vh; }
   }
   @media (prefers-reduced-motion: reduce){
-    .rain-layer{ animation:none; }
     #flash.on{ animation:none; }
     #story{ scroll-behavior:auto; }
     .clue-entry, .ending-card, .start-inner{ animation:none; }
   }
 </style>
 </head>
-<body>
+<body class="intro">
 
-<div class="rain" aria-hidden="true">
-  <div class="rain-layer l1"></div>
-  <div class="rain-layer l2"></div>
-</div>
+<canvas id="rain" class="rain" aria-hidden="true"></canvas>
 <div id="flash" aria-hidden="true"></div>
 
 <div id="app">
   <header class="topbar">
+    <a class="back-btn" href="index.html" aria-label="返回合集" title="返回合集">←</a>
     <div class="brand">雨夜敲门人 <span>RAIN KNOCK</span></div>
     <div class="stats">
       <span id="clueStat">线索 0</span>
       <span class="sep">·</span>
-      <button id="statGalleryBtn" class="stat-link" type="button" title="查看结局册">结局 <b id="endCount">0</b>/7</button>    </div>
+      <button id="statGalleryBtn" class="stat-link" type="button" title="查看结局册">结局 <b id="endCount">0</b>/7</button>
+    </div>
     <button id="restartBtn" type="button">重新开始</button>
   </header>
   <div id="clueBar" class="clue-bar" hidden></div>
@@ -356,6 +365,7 @@
 </div>
 
 <div id="startScreen" class="screen">
+  <a class="screen-back" href="index.html">← 返回合集</a>
   <div class="start-inner">
     <p class="kicker">一个雨夜短篇 · 悬疑 · 多结局</p>
     <h1>雨夜敲门人</h1>
@@ -401,6 +411,80 @@ const statGalleryBtn = $('statGalleryBtn');
 
 const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SAVE_KEY = 'rain-knock-endings-v1';
+
+/* ---------- 雨（独立雨滴） ---------- */
+const rainCanvas = $('rain');
+const rctx = rainCanvas.getContext('2d');
+let rainDrops = [], rainW = 0, rainH = 0, rainLast = 0;
+let windLevel = 1, windTarget = 1;
+
+function makeDrop(initial){
+  const len = 14 + Math.random() * 24;
+  return {
+    x: Math.random() * (rainW + 80) - 40,
+    y: initial ? Math.random() * rainH : -len - Math.random() * 120,
+    len,
+    speed: 540 + Math.random() * 420,
+    alpha: 0.06 + Math.random() * 0.12 + (Math.random() < 0.12 ? 0.07 : 0),
+    width: Math.random() < 0.85 ? 1 : 1.4,
+    drift: 0.32 + Math.random() * 0.22
+  };
+}
+function drawRainFrame(){
+  rctx.clearRect(0, 0, rainW, rainH);
+  rctx.lineCap = 'round';
+  for (const d of rainDrops){
+    rctx.beginPath();
+    rctx.strokeStyle = 'rgba(185,215,255,' + d.alpha + ')';
+    rctx.lineWidth = d.width;
+    rctx.moveTo(d.x + d.len * d.drift, d.y - d.len);
+    rctx.lineTo(d.x, d.y);
+    rctx.stroke();
+  }
+}
+function resizeRain(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  rainW = window.innerWidth;
+  rainH = window.innerHeight;
+  rainCanvas.width = Math.round(rainW * dpr);
+  rainCanvas.height = Math.round(rainH * dpr);
+  rainCanvas.style.width = rainW + 'px';
+  rainCanvas.style.height = rainH + 'px';
+  rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const count = Math.max(40, Math.min(130, Math.round(rainW / 11)));
+  rainDrops = Array.from({ length: count }, () => makeDrop(true));
+}
+function animateRain(t){
+  const dt = Math.min(0.05, (t - (rainLast || t)) / 1000);
+  rainLast = t;
+  windLevel += (windTarget - windLevel) * Math.min(1, dt * 0.7);
+  const gust = windLevel * (1 + 0.16 * Math.sin(t * 0.0011) + 0.05 * Math.sin(t * 0.0029));
+  rctx.clearRect(0, 0, rainW, rainH);
+  rctx.lineCap = 'round';
+  for (const d of rainDrops){
+    d.y += d.speed * dt;
+    d.x -= d.speed * d.drift * gust * dt;
+    if (d.y > rainH + 20){
+      Object.assign(d, makeDrop(false));
+    } else if (d.x < -60){
+      d.x = rainW + 60;
+    }
+    rctx.beginPath();
+    rctx.strokeStyle = 'rgba(185,215,255,' + d.alpha + ')';
+    rctx.lineWidth = d.width;
+    rctx.moveTo(d.x + d.len * d.drift * gust, d.y - d.len);
+    rctx.lineTo(d.x, d.y);
+    rctx.stroke();
+  }
+  requestAnimationFrame(animateRain);
+}
+function initRain(){
+  resizeRain();
+  drawRainFrame();
+  window.addEventListener('resize', () => { resizeRain(); drawRainFrame(); });
+  if (!RM) requestAnimationFrame(animateRain);
+}
+initRain();
 
 /* ---------- 数据 ---------- */
 const CLUES = {
@@ -869,8 +953,8 @@ function showEnding(id){
   card.appendChild(line);
   card.appendChild(collection);
   card.appendChild(note);
-  card.appendChild(gal);
   card.appendChild(again);
+  card.appendChild(gal);
   story.appendChild(card);
   choices.innerHTML = '';
 
@@ -970,6 +1054,7 @@ restartBtn.addEventListener('click', () => {
 });
 
 startBtn.addEventListener('click', () => {
+  document.body.classList.remove('intro');
   startScreen.classList.add('hidden');
   resetGame();
   initAmbient();
@@ -985,7 +1070,10 @@ function initAmbient(){
       flash.classList.remove('on');
       void flash.offsetWidth;
       flash.classList.add('on');
-      setTimeout(() => flash.classList.remove('on'), 620);
+      setTimeout(() => {
+        flash.classList.remove('on');
+        windTarget = Math.min(1.9, windTarget + 0.2);
+      }, 620);
       loop();
     }, 12000 + Math.random() * 18000);
   };

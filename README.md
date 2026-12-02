@@ -70,6 +70,7 @@ favicon.svg         矢量站点图标
 apple-touch-icon.png
 icons/              PWA 图标
 site.webmanifest    PWA 配置
+sw.js               离线缓存
 screenshots/        README 截图与分享封面
 ```
 
@@ -78,7 +79,7 @@ screenshots/        README 截图与分享封面
 - 纯 HTML / CSS / JavaScript，无外部依赖，可离线运行
 - 《回溯》的音效由 WebAudio 实时合成，可在游戏内按 `M` 静音
 - 结局收集和断点进度保存在浏览器 `localStorage`
-- 支持添加到手机主屏幕（PWA）
+- 支持添加到手机主屏幕，并通过 Service Worker 离线游玩
 - 桌面端 Chrome / Edge 体验最佳
 
 ## 反馈

@@ -1,2 +1,70 @@
-# rain-echoes
-雨夜回响
+# 雨夜回响 · Rain Echoes
+
+> 一个关于时间，一个关于信任。
+
+两个纯前端单文件网页小游戏。无需安装、无需联网、没有构建步骤，下载后双击 `index.html` 即可游玩。
+
+<p align="center">
+  <img src="screenshots/rewind.png" width="49%" alt="《回溯》第四关：用过去的自己按住按钮，并引开噬影" />
+  <img src="screenshots/rain-knock.png" width="49%" alt="《雨夜敲门人》开场" />
+</p>
+
+## 游戏
+
+| 游戏 | 类型 | 内容 |
+|---|---|---|
+| [回溯](time-rewind.html) | 平台跳跃 · 时间解谜 | 6 关 · 6 枚记忆碎片 |
+| [雨夜敲门人](rain-knock.html) | 文字悬疑 · 多结局 | 7 个结局 · 结局收集 |
+
+## 快速开始
+
+1. 下载或克隆本仓库
+2. 双击 `index.html`（Windows 也可以双击 `play.bat`）
+3. 建议使用 Chrome / Edge；《回溯》需要键盘
+
+也可以用任意静态服务器：
+
+```bash
+python -m http.server 8000
+# 打开 http://localhost:8000
+```
+
+## 回溯
+
+按 `R` 回到 5 秒前，刚才那 5 秒里的你会重演动作，然后定格在最后的位置。用过去的自己按住门、当垫脚石，躲开追逐记忆的「噬影」，找回每关的记忆碎片。
+
+- `A/D` 或 `←/→` 移动，`空格/W` 跳跃
+- `R` 回溯 5 秒，`T` 重开本关
+- `P` 暂停，`M` 静音
+- 6 关，最多同时留下 3 个分身
+- 通关界面统计记忆碎片、死亡次数与分身总数
+
+## 雨夜敲门人
+
+23:47，暴雨，门铃响了第三次。猫眼里的女人说有人在追她——可楼道空无一人。
+
+- 在猫眼后观察细节、给门卫打电话，用线索解锁新的推理选项
+- 7 个结局，包含一个隐藏结局和一个余味结局
+- 结局自动保存在浏览器，结局册会给出未解锁提示
+- 一周目约 15 分钟
+
+## 项目结构
+
+```
+index.html          合集入口
+time-rewind.html    回溯
+rain-knock.html     雨夜敲门人
+play.bat            Windows 双击启动
+screenshots/        README 截图
+```
+
+## 说明
+
+- 纯 HTML / CSS / JavaScript，无外部依赖，可离线运行
+- 《回溯》的音效由 WebAudio 实时合成，可在游戏内按 `M` 静音
+- 结局收集进度保存在浏览器 `localStorage`
+- 桌面端 Chrome / Edge 体验最佳
+
+## License
+
+MIT

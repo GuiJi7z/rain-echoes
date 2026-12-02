@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>雨夜敲门人 · 一个雨夜短篇</title>
+<style>
+  :root{
+    --bg:#070a10;
+    --ink:#dbe1ec;
+    --muted:#8b95a8;
+    --amber:#d9a066;
+    --line:rgba(150,170,200,.16);
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0; background:
+      radial-gradient(1000px 600px at 50% -10%, rgba(70,90,130,.22), transparent 60%),
+      radial-gradient(800px 700px at 85% 100%, rgba(50,70,110,.16), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--serif);
+    overflow:hidden;
+  }
+
+  /* ---------- 雨 ---------- */
+  .rain{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .rain-layer{ position:absolute; inset:-30% -20%; }
+  .l1{
+    background-image:repeating-linear-gradient(100deg,
+      transparent 0 8px, rgba(150,190,240,.08) 8px 9.5px, transparent 9.5px 20px);
+    background-size:340px 340px;
+    animation:rainMove .8s linear infinite;
+    opacity:.55;
+  }
+  .l2{
+    background-image:repeating-linear-gradient(100deg,
+      transparent 0 12px, rgba(190,215,255,.06) 12px 13px, transparent 13px 26px);
+    background-size:420px 420px;
+    animation:rainMove2 .55s linear infinite;
+    opacity:.5;
+  }
+  @keyframes rainMove{ from{ background-position:0 0 } to{ background-position:-60px 340px } }
+  @keyframes rainMove2{ from{ background-position:0 0 } to{ background-position:-90px 420px } }
+
+  #flash{ position:fixed; inset:0; z-index:30; pointer-events:none; background:rgba(190,210,255,0); }
+  #flash.on{ animation:lightning .55s ease-out; }
+  @keyframes lightning{
+    0%{ background:rgba(190,210,255,.20); }
+    22%{ background:rgba(190,210,255,.02); }
+    42%{ background:rgba(190,210,255,.14); }
+    100%{ background:rgba(190,210,255,0); }
+  }
+
+  /* ---------- 布局 ---------- */
+  #app{
+    position:relative; z-index:1;
+    height:100vh; height:100dvh;
+    max-width:780px; margin:0 auto;
+    display:flex; flex-direction:column;
+    background:linear-gradient(180deg, rgba(8,11,17,.70), rgba(8,11,17,.92));
+    box-shadow:0 0 140px rgba(0,0,0,.6);
+    border-left:1px solid rgba(150,170,200,.05);
+    border-right:1px solid rgba(150,170,200,.05);
+  }
+
+  .topbar{
+    display:flex; align-items:center; gap:14px;
+    padding:16px 14px 12px;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{
+    font-size:18px; letter-spacing:.10em; color:#e9e2d3; white-space:nowrap;
+  }
+  .brand span{
+    font-family:var(--sans); font-size:9.5px; letter-spacing:.26em;
+    color:#6f7a8d; margin-left:8px;
+  }
+  .stats{
+    margin-left:auto; font-family:var(--sans); font-size:12px; color:#8d97a8;
+    white-space:nowrap; letter-spacing:.04em;
+  }
+  .stats b{ color:var(--amber); font-weight:600; }
+  .stats .sep{ margin:0 7px; color:#4d5768; }
+  .stat-link{
+    appearance:none; background:none; border:none; padding:0;
+    font:inherit; line-height:inherit; color:inherit; cursor:pointer; letter-spacing:inherit;
+    border-bottom:1px dashed rgba(217,160,102,.35);
+  }
+  .stat-link:hover{ color:#e3d3b7; }
+  #restartBtn{
+    font-family:var(--sans); font-size:12px; color:#8d97a8;
+    background:transparent; border:1px solid rgba(150,170,200,.2);
+    padding:6px 11px; border-radius:7px; cursor:pointer;
+    transition:color .15s, border-color .15s, background .15s;
+    white-space:nowrap;
+  }
+  #restartBtn:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); background:rgba(217,160,102,.05); }
+
+  .clue-bar{ display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px 0; }
+  .clue-bar[hidden]{ display:none; }
+  .clue-chip{
+    font-family:var(--sans); font-size:11.5px; color:#d9b98c;
+    border:1px solid rgba(217,160,102,.35); background:rgba(217,160,102,.06);
+    border-radius:999px; padding:4px 10px; letter-spacing:.03em;
+  }
+
+  #story{
+    flex:1; min-height:0; overflow-y:auto;
+    padding:22px 28px 28px;
+    scroll-behavior:smooth;
+  }
+  #story::-webkit-scrollbar{ width:8px; }
+  #story::-webkit-scrollbar-thumb{ background:rgba(150,170,200,.18); border-radius:4px; }
+  #story::-webkit-scrollbar-track{ background:transparent; }
+
+  .para{
+    margin:0 0 18px; line-height:2.05; font-size:17px;
+    color:#e0e6f0; text-align:justify; letter-spacing:.01em;
+  }
+  .echo{
+    font-family:var(--sans); font-size:13.5px; color:#8d99ab;
+    margin:8px 0 18px; padding-left:12px; line-height:1.7;
+    border-left:2px solid rgba(217,160,102,.35);
+  }
+  .chapter{
+    font-family:var(--sans); font-size:11px; letter-spacing:.32em;
+    color:#6f7a8d; margin:26px 0 18px; padding-bottom:9px;
+    border-bottom:1px solid rgba(150,170,200,.08);
+  }
+  .clue-entry{
+    border-left:3px solid var(--amber);
+    background:linear-gradient(90deg, rgba(217,160,102,.10), rgba(217,160,102,.02) 70%, transparent);
+    padding:12px 16px 12px 16px; margin:0 0 20px; border-radius:0 8px 8px 0;
+    animation:clueIn .5s ease-out;
+  }
+  @keyframes clueIn{ from{ transform:translateY(6px); } to{ transform:none; } }
+  .clue-tag{
+    display:block; font-family:var(--sans); font-size:11px;
+    letter-spacing:.18em; color:var(--amber); margin-bottom:6px;
+  }
+  .clue-text{ margin:0; font-size:15px; line-height:1.9; color:#dfd3bf; }
+
+  #choices{
+    display:grid; grid-template-columns:1fr; gap:9px;
+    padding:12px 14px calc(16px + env(safe-area-inset-bottom));
+    border-top:1px solid rgba(150,170,200,.12);
+    background:linear-gradient(180deg, rgba(7,10,16,.55), rgba(7,10,16,.96) 40%);
+    max-height:46vh; overflow-y:auto;
+  }
+  #choices:empty{ display:none; }
+  @media (min-width:700px){
+    #choices{ grid-template-columns:1fr 1fr; }
+  }
+
+  .choice{
+    appearance:none; cursor:pointer; text-align:left;
+    font-family:var(--sans); font-size:14.5px; line-height:1.55;
+    color:#cfd8e6; background:rgba(255,255,255,.028);
+    border:1px solid var(--line); border-radius:10px;
+    padding:12px 14px 12px 38px; position:relative;
+    transition:border-color .15s, background .15s, transform .15s, color .15s;
+    letter-spacing:.02em;
+  }
+  .choice::before{
+    content:"›"; position:absolute; left:16px; top:50%; transform:translateY(-50%);
+    color:rgba(217,160,102,.7); font-size:18px; font-family:var(--serif);
+  }
+  .choice:hover{
+    border-color:rgba(217,160,102,.55); background:rgba(217,160,102,.06);
+    transform:translateX(3px); color:#f0e6d6;
+  }
+  .choice:focus-visible{ outline:2px solid rgba(217,160,102,.5); outline-offset:2px; }
+  .choice.locked{
+    opacity:.5; cursor:not-allowed; border-style:dashed;
+    transform:none; background:rgba(255,255,255,.015);
+  }
+  .choice.locked::before{ content:"·"; color:#5b6577; }
+  .choice .req{
+    display:block; font-family:var(--sans); font-size:12px;
+    color:rgba(217,160,102,.75); margin-top:5px;
+  }
+  .typing-hint{
+    grid-column:1 / -1; margin:4px 0 0; text-align:center;
+    font-family:var(--sans); font-size:11.5px; letter-spacing:.08em;
+    color:#5f6b80; pointer-events:none;
+  }
+
+  /* ---------- 结局卡 ---------- */
+  .ending-card{
+    margin:30px 0 10px; padding:28px 22px 24px;
+    border:1px solid rgba(217,160,102,.35); border-radius:16px;
+    background:linear-gradient(180deg, rgba(217,160,102,.07), rgba(217,160,102,.015));
+    text-align:center;
+    animation:cardIn .7s cubic-bezier(.2,.9,.3,1.1);
+  }
+  @keyframes cardIn{ from{ transform:translateY(14px); } to{ transform:none; } }
+  .ending-kicker{
+    font-family:var(--sans); color:var(--amber);
+    font-size:11px; letter-spacing:.34em; text-indent:.34em;
+  }
+  .ending-title{
+    font-size:30px; margin:12px 0 14px; letter-spacing:.14em; text-indent:.14em;
+    color:#f0e3cc; font-weight:700;
+  }
+  .ending-line{
+    color:#a9a18f; font-size:14.5px; line-height:1.95; margin:0 0 22px;
+  }
+  .ending-collection{
+    display:flex; flex-wrap:wrap; gap:8px; justify-content:center;
+    margin-bottom:10px;
+  }
+  .egg{
+    font-family:var(--sans); font-size:12px; padding:6px 12px;
+    border-radius:999px; border:1px solid var(--line); color:#8b95a8;
+  }
+  .egg.got{ color:#e9d6b5; border-color:rgba(217,160,102,.5); background:rgba(217,160,102,.08); }
+  .egg.now{ box-shadow:0 0 0 1px rgba(217,160,102,.65) inset; }
+  .ending-note{
+    font-family:var(--sans); font-size:11.5px; color:#6f7a8d;
+    margin:0 0 12px;
+  }
+  .ending-card .link-btn{ margin:0 0 20px; }
+  .start-btn{
+    appearance:none; border:none; cursor:pointer; font-family:var(--sans);
+    font-size:14.5px; letter-spacing:.28em; text-indent:.28em;
+    color:#1a1206; font-weight:700;
+    background:linear-gradient(180deg,#efc894,#d9a066 60%,#c0874e);
+    padding:13px 42px; border-radius:999px;
+    box-shadow:0 12px 36px rgba(217,160,102,.25), 0 0 0 1px rgba(255,235,205,.35) inset;
+    transition:transform .15s, box-shadow .15s;
+  }
+  .start-btn:hover{
+    transform:translateY(-1px);
+    box-shadow:0 16px 42px rgba(217,160,102,.35), 0 0 0 1px rgba(255,235,205,.45) inset;
+  }
+
+  /* ---------- 开始页 ---------- */
+  .screen{
+    position:fixed; inset:0; z-index:20;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+    background:radial-gradient(900px 600px at 50% 30%, rgba(30,40,60,.55), rgba(4,6,10,.96) 70%);
+  }
+  .screen.hidden{ display:none; }
+  .start-inner{ max-width:540px; text-align:center; animation:pop .6s ease-out; }
+  @keyframes pop{ from{ transform:translateY(10px); } to{ transform:none; } }
+  .kicker{
+    font-family:var(--sans); font-size:11.5px; letter-spacing:.42em; text-indent:.42em;
+    color:var(--amber); margin:0 0 24px;
+  }
+  .start-inner h1{
+    font-size:clamp(40px,9vw,64px); letter-spacing:.16em; text-indent:.16em;
+    margin:0 0 22px; color:#efe6d4; font-weight:700;
+    text-shadow:0 0 70px rgba(217,160,102,.28);
+  }
+  .lede{
+    font-size:16px; line-height:2.1; color:#b9c0cd; margin:0 0 18px;
+  }
+  .screen .tip{
+    font-family:var(--sans); font-size:12.5px; color:#727e92;
+    line-height:1.95; margin:0 0 32px;
+  }
+  .meta{
+    font-family:var(--sans); font-size:11.5px; color:#5d6980;
+    margin:22px 0 0; letter-spacing:.06em;
+  }
+  .link-btn{
+    appearance:none; background:transparent; border:none; cursor:pointer;
+    font-family:var(--sans); font-size:12.5px; letter-spacing:.06em;
+    color:#b08a5c; padding:6px 2px;
+    border-bottom:1px dashed rgba(217,160,102,.3);
+    transition:color .15s, border-color .15s;
+  }
+  .link-btn:hover{ color:#e6c193; border-color:rgba(217,160,102,.65); }
+  .screen .link-btn{ margin-top:16px; display:inline-block; }
+
+  /* ---------- 结局册 ---------- */
+  .modal{
+    position:fixed; inset:0; z-index:50;
+    display:flex; align-items:center; justify-content:center; padding:20px;
+    background:rgba(3,5,9,.88);
+  }
+  .modal.hidden{ display:none; }
+  .modal-panel{
+    width:100%; max-width:520px; max-height:82vh; overflow-y:auto;
+    border:1px solid rgba(217,160,102,.28); border-radius:16px;
+    background:linear-gradient(180deg,#0d121c,#080b12);
+    padding:22px; box-shadow:0 30px 80px rgba(0,0,0,.65);
+    animation:pop .4s ease-out;
+  }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .modal-head h2{
+    margin:0; font-family:var(--serif); font-size:24px;
+    letter-spacing:.16em; color:#f0e3cc;
+  }
+  .modal-close{
+    font-family:var(--sans); font-size:12px; color:#9aa5b8;
+    background:transparent; border:1px solid var(--line);
+    border-radius:8px; padding:6px 12px; cursor:pointer;
+  }
+  .modal-close:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); }
+  .modal-sub{ margin:8px 0 16px; font-family:var(--sans); font-size:12px; color:#6f7a8d; }
+  .gal-row{ display:flex; gap:12px; padding:13px 0; border-top:1px solid rgba(150,170,200,.08); }
+  .gal-tag{
+    flex:0 0 76px; font-family:var(--sans); font-size:11px;
+    letter-spacing:.08em; color:#d9a066; padding-top:2px;
+  }
+  .gal-body{ flex:1; }
+  .gal-title{ font-size:15.5px; color:#e6dccb; }
+  .gal-line{ margin:4px 0 0; font-family:var(--sans); font-size:12px; line-height:1.7; color:#7f8b9e; }
+  .gal-row.locked .gal-tag{ color:#546074; }
+  .gal-row.locked .gal-title{ color:#5f6a7c; }
+
+  @media (max-width:560px){
+    #story{ padding:20px 20px 24px; }
+    .para{ font-size:16px; line-height:2; }
+    .brand span{ display:none; }
+    .topbar{ gap:10px; padding:14px 12px 10px; }
+    .stats{ font-size:11.5px; }
+    #restartBtn{ font-size:11.5px; padding:6px 9px; }
+    #choices{ max-height:42vh; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .rain-layer{ animation:none; }
+    #flash.on{ animation:none; }
+    #story{ scroll-behavior:auto; }
+    .clue-entry, .ending-card, .start-inner{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="rain" aria-hidden="true">
+  <div class="rain-layer l1"></div>
+  <div class="rain-layer l2"></div>
+</div>
+<div id="flash" aria-hidden="true"></div>
+
+<div id="app">
+  <header class="topbar">
+    <div class="brand">雨夜敲门人 <span>RAIN KNOCK</span></div>
+    <div class="stats">
+      <span id="clueStat">线索 0</span>
+      <span class="sep">·</span>
+      <button id="statGalleryBtn" class="stat-link" type="button" title="查看结局册">结局 <b id="endCount">0</b>/7</button>    </div>
+    <button id="restartBtn" type="button">重新开始</button>
+  </header>
+  <div id="clueBar" class="clue-bar" hidden></div>
+  <main id="story"></main>
+  <footer id="choices"></footer>
+</div>
+
+<div id="startScreen" class="screen">
+  <div class="start-inner">
+    <p class="kicker">一个雨夜短篇 · 悬疑 · 多结局</p>
+    <h1>雨夜敲门人</h1>
+    <p class="lede">23:47，暴雨。<br>你独居在六楼。<br>门铃响了第三次。</p>
+    <p class="tip">观察，判断，然后选择。<br>有些细节，只有在你愿意多看一眼的时候才会出现。</p>
+    <button id="startBtn" class="start-btn" type="button">开始故事</button>
+    <p class="meta">约 15 分钟 · 7 个结局 · 进度自动保存</p>
+    <button id="startGalleryBtn" class="link-btn" type="button">查看结局册</button>
+  </div>
+</div>
+
+<div id="galleryModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="结局册">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h2>结局册</h2>
+      <button id="galleryClose" class="modal-close" type="button">关闭</button>
+    </div>
+    <p id="galleryCount" class="modal-sub"></p>
+    <div id="galleryList" class="gallery-list"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+const story = $('story');
+const choices = $('choices');
+const startScreen = $('startScreen');
+const startBtn = $('startBtn');
+const restartBtn = $('restartBtn');
+const clueStat = $('clueStat');
+const endCount = $('endCount');
+const clueBar = $('clueBar');
+const flash = $('flash');
+const galleryModal = $('galleryModal');
+const galleryList = $('galleryList');
+const galleryCount = $('galleryCount');
+const galleryClose = $('galleryClose');
+const startGalleryBtn = $('startGalleryBtn');
+const statGalleryBtn = $('statGalleryBtn');
+
+const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SAVE_KEY = 'rain-knock-endings-v1';
+
+/* ---------- 数据 ---------- */
+const CLUES = {
+  c1: '身后空无一人',
+  c2: '正在录音',
+  c3: '没打开的伞',
+  c4: '六楼已经亮了',
+  c5: '门卫看见雨衣男人'
+};
+
+const ENDINGS = {
+  e1: { title: '门开了', tag: '危险结局', line: '有些门，一旦开了，就再也关不上。', hint: '有些门，最好别开。' },
+  e2: { title: '沉默的门', tag: '悬疑结局', line: '你没有开门，也再没睡过一个安稳觉。', hint: '有时，不做选择也是一种选择。' },
+  e3: { title: '雨夜警灯', tag: '留白结局', line: '你报了警。可真相，还站在雨里。', hint: '报警之后，雨真的停了吗？' },
+  e4: { title: '她不是猎物', tag: '真相结局', line: '你看穿了她。这座城市里，还有多少个下雨的夜晚？', hint: '猫眼之外，还有一双眼睛。' },
+  e5: { title: '未挂断的电话', tag: '生存结局', line: '你活了下来。从今晚起，你会记得留意那些“不对劲”的细节。', hint: '留意她手腕上一直亮着的屏幕。' },
+  e6: { title: '楼梯间', tag: '隐藏结局', line: '你听见了楼梯间里的脚步声。原来她从来不是一个人来的。', hint: '电梯里的按钮，和门卫没说完的话。' },
+  e7: { title: '同一场雨', tag: '余味结局', line: '门里门外，谁才是被追赶的人？', hint: '你记得那张雨衣下面的脸。' }
+};
+const ENDING_ORDER = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7'];
+
+const ASK_CHOICES = [
+  { t: '「你身后根本没有人。」', req: ['c1'], to: 'expose' },
+  { t: '「雨这么大，你的伞怎么是干的？」', req: ['c3'], to: 'expose' },
+  { t: '「你手机是不是一直在录音？」', req: ['c2'], to: 'expose' },
+  { t: '「雨衣男人是不是躲在楼梯间？」', req: ['c4', 'c5'], to: 'stairwell' },
+  { t: '「我这就报警，你在门口等着。」', to: 'report' },
+  { t: '「……算了，你进来吧。」', to: 'open_care' }
+];
+
+const NODES = {
+  lobby: {
+    chapter: '序章 · 雨衣',
+    text: [
+      '22:51。你加班回来，电梯间的灯坏了一盏，只剩应急灯亮着。信箱旁边站着一个穿雨衣的男人，帽檐压得很低，手里攥着一部手机。',
+      '你按了电梯。数字从 1 往上走的时候，你听见他低声问了一句：“六楼，是吧？”',
+      '电梯门开了。他没有动。'
+    ],
+    choices: [
+      { t: '（留意一下电梯面板）', reveal: {
+          clue: 'c4',
+          text: '你侧头看了一眼电梯面板——六楼的按钮已经亮着了。可你进楼之前，这一层只有你一个人按过电梯。那个男人的手一直插在口袋里，手机屏幕的微光从指缝里漏出来。'
+      } },
+      { t: '按电梯，不看他', to: 'door' },
+      { t: '回头问他一句', to: 'lobby_ask' }
+    ]
+  },
+
+  lobby_ask: {
+    text: [
+      '你回头：“你也上六楼？”',
+      '他抬起脸。帽檐下面，眼睛很亮：“我找 602。”602 是你对门。他笑了一下，电梯门正好打开，他却往后退了半步。',
+      '你进了电梯，按了六楼。门合上的时候，他还在原地看你。'
+    ],
+    choices: [
+      { t: '按关门键，上楼', to: 'door' }
+    ]
+  },
+
+  door: {
+    chapter: '第一章 · 第三次门铃',
+    text: [
+      '23:47。暴雨把整座城市敲得像一面鼓。你关了电视，正准备去洗漱——',
+      '叮咚。门铃响了一声。隔了两秒，又响了一声。',
+      '你站在玄关没有动。第三声门铃，按得比前两声都长。'
+    ],
+    choices: [
+      { t: '凑到猫眼上看看', to: 'peephole' },
+      { t: '直接开门', to: 'open_first' },
+      { t: '先报警', to: 'report' },
+      { t: '假装不在家', to: 'ignore' }
+    ]
+  },
+
+  peephole: {
+    chapter: '第二章 · 猫眼',
+    text: [
+      '你踮起脚凑近猫眼。楼道的声控灯忽明忽暗，门口站着一个穿红裙的年轻女人。她浑身湿透，头发贴在脸上，肩膀一抖一抖，对着门喊：“求求你……他在追我，他会打死我的……”',
+      '你有一瞬间的心软，又在猫眼后面停住了。'
+    ],
+    choices: [
+      { t: '（凑近些）看她的身后', reveal: {
+          clue: 'c1',
+          text: '你把视线挪向她身后的楼道。声控灯亮着，走廊空荡荡的——没有人，也没有脚步声。她哭得那么急，她身后却安静得像一口井。'
+      } },
+      { t: '（凑近些）看她的手', reveal: {
+          clue: 'c2',
+          text: '她双手死死攥着手机，屏幕贴着自己的胸口。可你分明看见，屏幕是亮的，界面停在录音上，红色的波形还在一起一伏。她在录音。'
+      } },
+      { t: '（凑近些）看她怀里的伞', reveal: {
+          clue: 'c3',
+          text: '她怀里抱着一把折叠伞。整个人湿得往下滴水，那把伞却干干净净、叠得整整齐齐，一滴水都没沾。'
+      } },
+      { t: '（打电话给门卫老陈）', reveal: {
+          clue: 'c5',
+          text: '你退回玄关，拨通门卫室的号码。老陈那头很吵：“六楼？没人上来啊……等等，刚才有个穿雨衣的年轻人，说去六楼找个朋友。我拦了一下，他转头就进了楼梯间。我正想上去看看。” 你挂了电话，再凑回猫眼。猫眼只能看见门口这一小块——楼梯间，在它的死角里。'
+      } },
+      { t: '开门让她进来', to: 'open_care' },
+      { t: '隔着门问几句', to: 'ask' },
+      { t: '不开门，先报警', to: 'report' },
+      { t: '当作没听见，退回客厅', to: 'ignore' }
+    ]
+  },
+
+  ask: {
+    chapter: '第二章 · 隔着门',
+    text: [
+      '“谁在追你？”你贴着门板问，声音压得很低。',
+      '“我……我丈夫……”她带着哭腔，“他喝多了，说要打死我……就在楼下了，求你快开门！”',
+      '“追到哪儿了？”你问。门外只剩雨声。她的呼吸停顿了一下。'
+    ],
+    choices: ASK_CHOICES
+  },
+
+  ask_open: {
+    chapter: '第二章 · 门缝',
+    text: [
+      '你用肩膀抵着门，只把门开了一条缝：“谁在追你？”',
+      '她愣了一秒，眼泪和雨水一起往下掉：“我丈夫……他喝了酒，会打死我的。他就在楼下……”',
+      '一阵穿堂风灌进楼道，她往门缝里靠了靠。你闻到很浓的雨水味，还有一点香水味。'
+    ],
+    choices: ASK_CHOICES
+  },
+
+  open_first: {
+    chapter: '第二章 · 门开着',
+    text: [
+      '你拉开门。楼道的声控灯“啪”地亮了。门口站着一个浑身湿透的红裙女人，脸色白得像纸。',
+      '“求求你，救救我……”她死死抓住门框，指节泛白，“他就在楼下，他会打死我的。”'
+    ],
+    choices: [
+      { t: '侧身让她进来', to: 'open_care' },
+      { t: '挡住门口，先问清楚', to: 'ask_open' },
+      { t: '关上门，先报警', to: 'report' },
+      { t: '关上门，装作没听见', to: 'ignore' }
+    ]
+  },
+
+  open_care: {
+    chapter: '第三章 · 一杯热水',
+    text: [
+      '门一开，她几乎是跌进屋里的。湿发贴在脸上，红裙子滴着水，在玄关洇出一小滩。',
+      '“谢谢你，谢谢……”她抓着你的手臂，指甲冰凉。你关上门，反锁。她一边道谢，一边很快地把你的客厅扫了一遍，目光在玄关柜上的钱包停了一瞬。',
+      '你说先坐，给她倒了杯热水。她捧着杯子，指尖发抖，一口也没喝。“他喝了酒会打死我的。”她压低声音，“别报警……警察来了他更疯。让我躲一晚，天亮我就走。”',
+      '就在这时——叮咚。门铃又响了。一声，两声，不急不缓，像在数数。'
+    ],
+    choices: [
+      { t: '冲门外喊：“楼下穿雨衣的，是你吧？”', req: ['c4'], to: 'raincoat' },
+      { t: '把门打开，看看是谁', to: 'open2' },
+      { t: '先把门锁死，立刻报警', req: ['c2'], to: 'keepcall' }
+    ]
+  },
+
+  stairwell: {
+    text: [
+      '你隔着门，把话说了出来：“穿雨衣的那个人，现在是不是就躲在楼梯间？”',
+      '门外的哭声停了。过了两秒，她低声说了一句，声音平得不像她：“……下来吧。”',
+      '楼梯间的防火门被推开。你听见胶底鞋踩在水泥地上的声音，不止一个人。你后退，反锁，按下 110。',
+      '门外开始撞门。一下，两下。你退到厨房，抓起最沉的锅，心跳得像要撞破胸腔。警笛响起来的时候，撞门声停了。',
+      '后来警察在消防通道里抓到两个男人和一个女人。他们跟着外卖单盯了你半个月。做笔录的警察问你：“你怎么知道楼梯间还有人？” 你说：“门卫说的。” 你没说的是——那个雨衣男人在电梯里，替你按亮了六楼。'
+    ],
+    end: 'e6'
+  },
+
+  raincoat: {
+    text: [
+      '你冲着门喊：“楼下穿雨衣的，是你吧？”',
+      '门外瞬间安静了。你身后的女人猛地抬起头，脸上没有一滴眼泪。几秒后，门外传来一个男人的声音：“……你看见我了？”',
+      '“我报警了。”你隔着门说，“你们跑不掉。”',
+      '门外的脚步沿着楼梯间下去了。你身后的女人忽然蹲在地上，抱住头哭了起来。这一次，她的肩膀抖得很真实。',
+      '警察来的时候，她没有跑。她把手腕上的手机交了出去：“录音是我留的证据……我不想的。”你不知道她说的是真是假。楼下的雨衣男人在消防通道里被抓到，包里是撬锁的工具。半个月后，你收到一封没有署名的信，只有一句话：谢谢你没有开门。信纸上有一小块水渍，像一滴没擦干的雨。'
+    ],
+    end: 'e7'
+  },
+
+  expose: {
+    text: [
+      '你隔着门，把你看见的说了出来。',
+      '门外静了三秒。然后，她收起哭腔，声音变得很平：“……你到底开不开门？”',
+      '“不开。”你说，“我已经报警了。”',
+      '高跟鞋声沿着楼梯间一层层往下，渐远。你靠着门滑坐在地上，才发现手心全是汗，腿软得站不起来。',
+      '半个月后，本地新闻播报，一伙以“雨夜求助”为饵、专挑独居者下手的入室团伙落网，主犯两人，一男一女。你看着屏幕上那张打了马赛克的红裙照片，第二天把家里的门锁换成了三道。'
+    ],
+    end: 'e4'
+  },
+
+  report: {
+    text: [
+      '你报了警。地址、楼层、门外的情况，都说清楚了。接线员让你不要开门，就近的警车马上出发。',
+      '你贴着门等。门外的哭声忽然停了，过了一会儿，高跟鞋声沿着楼梯间一路向下。',
+      '二十分钟后，两名警察到了。楼道里空无一人，只有你门口的地垫上，留着一小片暗色的水渍。',
+      '“最近有人在附近踩点，装可怜骗独居的人开门。”一个警察说，“没开门就对了。”他们记了笔录，走了。',
+      '关门之前，你瞥见电梯的楼层数字正从 6 缓缓往下走——可这几分钟里，楼道没有任何人经过。'
+    ],
+    end: 'e3'
+  },
+
+  ignore: {
+    text: [
+      '你屏住呼吸，慢慢退离门口。门铃又响了一次，然后安静下来。',
+      '你把椅子拖过来顶住门，在客厅坐了一夜。雨下到天快亮才停。',
+      '第二天早上，你透过猫眼看出去——门外没有人。地垫上有一小片暗色的水渍，形状像一个人在那里站了很久。',
+      '一周后，小区物业在电梯里贴了一张通知：近期有人冒充电网检修上门，请居民勿向陌生人开门。你盯着那张纸看了很久。',
+      '至少那天夜里，你什么都没有做。'
+    ],
+    end: 'e2'
+  },
+
+  open2: {
+    text: [
+      '你走向门口。身后忽然“咔嗒”一声轻响——是她按灭了手机屏幕。',
+      '你回头。她已经退到玄关柜旁边，手里捏着你的钱包，脸上没有一滴眼泪。',
+      '“别看了。”她说，声音又平又冷，像换了一个人。她伸手拧开了门锁。楼道里站着两个淋雨的男人，冲你笑了一下。',
+      '你最后记得的，是雨声一下子大了起来。'
+    ],
+    end: 'e1'
+  },
+
+  keepcall: {
+    text: [
+      '你低头看见她腕上的手机——屏幕亮着，红色的录音波形还在跳。从进门到现在，它一直没停。',
+      '你没有戳穿。你退到厨房门口，掏出自己的手机，按下 110，把声音压到最低：“有人进了我家，楼门外可能还有同伙，请马上来。”接线员让你保持通话。',
+      '她站了起来：“你在给谁打电话？”你没有回答，只是看着她的手机屏。',
+      '门铃停了。几秒钟后，楼梯间响起不止一个人的脚步声——还有由远及近的警笛。她想拉开门，被你横过身体挡住；她转身想跑，六楼没有另一条路。',
+      '警察撞开门的时候，你靠玄关柜站着，手里还端着那杯热水。后来他们从楼下消防通道截住一个男人。你的那通 110，一直亮到天亮。'
+    ],
+    end: 'e5'
+  }
+};
+
+/* ---------- 状态 ---------- */
+let clues = new Set();
+let consumed = new Set();
+let unlocked = loadUnlocked();
+let typingToken = 0;
+let skipAll = false;
+let activeFinish = null;
+let confirmTimer = null;
+
+/* ---------- 存档 ---------- */
+function loadUnlocked(){
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.filter(id => ENDINGS[id]) : []);
+  } catch (e){
+    return new Set();
+  }
+}
+function saveUnlocked(){
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(Array.from(unlocked)));
+  } catch (e) {}
+}
+
+/* ---------- 界面状态 ---------- */
+function updateStats(){
+  clueStat.textContent = '线索 ' + clues.size;
+  endCount.textContent = unlocked.size;
+  clueBar.innerHTML = '';
+  clueBar.hidden = clues.size === 0;
+  for (const id of Object.keys(CLUES)){
+    if (!clues.has(id)) continue;
+    const chip = document.createElement('span');
+    chip.className = 'clue-chip';
+    chip.textContent = CLUES[id];
+    clueBar.appendChild(chip);
+  }
+}
+
+function scrollIfNear(force){
+  const near = story.scrollHeight - story.scrollTop - story.clientHeight < 160;
+  if (force || near) story.scrollTop = story.scrollHeight;
+}
+
+/* ---------- 打字机 ---------- */
+function typeParagraph(text, token){
+  return new Promise((resolve) => {
+    const p = document.createElement('p');
+    p.className = 'para';
+    story.appendChild(p);
+
+    if (RM || skipAll){
+      p.textContent = text;
+      scrollIfNear(false);
+      resolve();
+      return;
+    }
+
+    let i = 0;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearInterval(iv);
+      p.textContent = text;
+      activeFinish = null;
+      scrollIfNear(false);
+      resolve();
+    };
+    const iv = setInterval(() => {
+      if (token !== typingToken){
+        done = true;
+        clearInterval(iv);
+        resolve();
+        return;
+      }
+      i += 2;
+      p.textContent = text.slice(0, i);
+      scrollIfNear(false);
+      if (i >= text.length) finish();
+    }, 18);
+    activeFinish = finish;
+  });
+}
+
+/* ---------- 剧情推进 ---------- */
+async function appendNode(id){
+  const token = ++typingToken;
+  skipAll = RM;
+  activeFinish = null;
+  const node = NODES[id];
+  choices.innerHTML = '<p class="typing-hint">轻点正文可跳过文字动画</p>';
+
+  if (node.chapter){
+    const ch = document.createElement('div');
+    ch.className = 'chapter';
+    ch.textContent = node.chapter;
+    story.appendChild(ch);
+    scrollIfNear(true);
+  }
+
+  for (const para of node.text){
+    if (token !== typingToken) return;
+    await typeParagraph(para, token);
+  }
+  if (token !== typingToken) return;
+
+  if (node.end){
+    showEnding(node.end);
+    return;
+  }
+  renderChoices(id);
+}
+
+function renderChoices(nodeId){
+  const node = NODES[nodeId];
+  choices.innerHTML = '';
+  (node.choices || []).forEach((c, i) => {
+    const key = nodeId + ':' + i;
+    if (c.reveal && consumed.has(key)) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choice';
+    btn.textContent = c.t;
+
+    const missing = c.req ? c.req.filter(r => !clues.has(r)) : [];
+    if (missing.length){
+      btn.classList.add('locked');
+      btn.disabled = true;
+      const req = document.createElement('span');
+      req.className = 'req';
+      req.textContent = '需要线索 · ' + missing.map(x => CLUES[x]).join('、');
+      btn.appendChild(req);
+    } else {
+      btn.addEventListener('click', () => choose(nodeId, i, c));
+    }
+    choices.appendChild(btn);
+  });
+}
+
+function choose(nodeId, idx, c){
+  if (c.reveal){
+    const key = nodeId + ':' + idx;
+    if (consumed.has(key)) return;
+    consumed.add(key);
+    clues.add(c.reveal.clue);
+    updateStats();
+    appendClueEntry(c.reveal.clue, c.reveal.text);
+    renderChoices(nodeId);
+    return;
+  }
+
+  const echo = document.createElement('p');
+  echo.className = 'echo';
+  echo.textContent = '› ' + c.t;
+  story.appendChild(echo);
+
+  choices.innerHTML = '';
+  scrollIfNear(true);
+  appendNode(c.to);
+}
+
+function appendClueEntry(clueId, text){
+  const wrap = document.createElement('div');
+  wrap.className = 'clue-entry';
+
+  const tag = document.createElement('span');
+  tag.className = 'clue-tag';
+  tag.textContent = '线索 · ' + CLUES[clueId];
+
+  const p = document.createElement('p');
+  p.className = 'clue-text';
+  p.textContent = text;
+
+  wrap.appendChild(tag);
+  wrap.appendChild(p);
+  story.appendChild(wrap);
+  scrollIfNear(true);
+}
+
+/* ---------- 结局 ---------- */
+function showEnding(id){
+  const meta = ENDINGS[id];
+  const isNew = !unlocked.has(id);
+  if (isNew){
+    unlocked.add(id);
+    saveUnlocked();
+  }
+  updateStats();
+
+  const card = document.createElement('div');
+  card.className = 'ending-card';
+
+  const kicker = document.createElement('div');
+  kicker.className = 'ending-kicker';
+  kicker.textContent = meta.tag;
+
+  const h2 = document.createElement('h2');
+  h2.className = 'ending-title';
+  h2.textContent = meta.title;
+
+  const line = document.createElement('p');
+  line.className = 'ending-line';
+  line.textContent = meta.line;
+
+  const collection = document.createElement('div');
+  collection.className = 'ending-collection';
+  ENDING_ORDER.forEach(eid => {
+    const got = unlocked.has(eid);
+    const egg = document.createElement('span');
+    egg.className = 'egg' + (got ? ' got' : '') + (eid === id ? ' now' : '');
+    egg.textContent = got ? ENDINGS[eid].title : '？？？';
+    collection.appendChild(egg);
+  });
+
+  const note = document.createElement('p');
+  note.className = 'ending-note';
+  note.textContent = '结局收集 ' + unlocked.size + ' / 7' + (isNew ? ' · 新结局已记录' : '');
+
+  const gal = document.createElement('button');
+  gal.type = 'button';
+  gal.className = 'link-btn';
+  gal.textContent = '查看结局册';
+  gal.addEventListener('click', (e) => { e.stopPropagation(); openGallery(); });
+
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.className = 'start-btn';
+  again.textContent = '再玩一次';
+  again.addEventListener('click', (e) => { e.stopPropagation(); resetGame(); });
+
+  card.appendChild(kicker);
+  card.appendChild(h2);
+  card.appendChild(line);
+  card.appendChild(collection);
+  card.appendChild(note);
+  card.appendChild(gal);
+  card.appendChild(again);
+  story.appendChild(card);
+  choices.innerHTML = '';
+
+  setTimeout(() => {
+    card.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' });
+  }, 120);
+}
+
+/* ---------- 结局册 ---------- */
+function renderGallery(){
+  galleryList.innerHTML = '';
+  galleryCount.textContent = '已收集 ' + unlocked.size + ' / 7 个结局';
+  ENDING_ORDER.forEach(id => {
+    const meta = ENDINGS[id];
+    const has = unlocked.has(id);
+    const row = document.createElement('div');
+    row.className = 'gal-row' + (has ? '' : ' locked');
+    const tag = document.createElement('div');
+    tag.className = 'gal-tag';
+    tag.textContent = meta.tag;
+    const body = document.createElement('div');
+    body.className = 'gal-body';
+    const title = document.createElement('div');
+    title.className = 'gal-title';
+    title.textContent = has ? meta.title : '？？？';
+    const line = document.createElement('p');
+    line.className = 'gal-line';
+    line.textContent = has ? meta.line : (meta.hint || '尚未解锁');
+    body.appendChild(title);
+    body.appendChild(line);
+    row.appendChild(tag);
+    row.appendChild(body);
+    galleryList.appendChild(row);
+  });
+}
+function openGallery(){
+  renderGallery();
+  galleryModal.classList.remove('hidden');
+  galleryClose.focus();
+}
+function closeGallery(){
+  galleryModal.classList.add('hidden');
+}
+startGalleryBtn.addEventListener('click', openGallery);
+statGalleryBtn.addEventListener('click', openGallery);
+galleryClose.addEventListener('click', closeGallery);
+galleryModal.addEventListener('click', (e) => {
+  if (e.target === galleryModal) closeGallery();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !galleryModal.classList.contains('hidden')) closeGallery();
+});
+
+/* ---------- 开新局 ---------- */
+function resetGame(){
+  typingToken++;
+  clues = new Set();
+  consumed = new Set();
+  skipAll = false;
+  activeFinish = null;
+  story.innerHTML = '';
+  choices.innerHTML = '';
+  story.scrollTop = 0;
+  restartBtn.textContent = '重新开始';
+  restartBtn.dataset.confirm = '0';
+  updateStats();
+  appendNode('lobby');
+}
+
+/* ---------- 事件 ---------- */
+story.addEventListener('click', () => {
+  if (activeFinish){
+    skipAll = true;
+    activeFinish();
+  }
+});
+
+restartBtn.addEventListener('click', () => {
+  if (!story.children.length){
+    resetGame();
+    return;
+  }
+  if (restartBtn.dataset.confirm === '1'){
+    clearTimeout(confirmTimer);
+    restartBtn.dataset.confirm = '0';
+    resetGame();
+  } else {
+    restartBtn.dataset.confirm = '1';
+    restartBtn.textContent = '再点一次确认';
+    confirmTimer = setTimeout(() => {
+      if (restartBtn.dataset.confirm === '1'){
+        restartBtn.dataset.confirm = '0';
+        restartBtn.textContent = '重新开始';
+      }
+    }, 2600);
+  }
+});
+
+startBtn.addEventListener('click', () => {
+  startScreen.classList.add('hidden');
+  resetGame();
+  initAmbient();
+});
+
+/* ---------- 闪电氛围 ---------- */
+let ambientStarted = false;
+function initAmbient(){
+  if (ambientStarted || RM) return;
+  ambientStarted = true;
+  const loop = () => {
+    setTimeout(() => {
+      flash.classList.remove('on');
+      void flash.offsetWidth;
+      flash.classList.add('on');
+      setTimeout(() => flash.classList.remove('on'), 620);
+      loop();
+    }, 12000 + Math.random() * 18000);
+  };
+  loop();
+}
+
+/* ---------- 启动 ---------- */
+updateStats();
+
+})();
+</script>
+</body>
+</html>

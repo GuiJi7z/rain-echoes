@@ -264,6 +264,8 @@ let deaths = 0;
 let unlocked = 0;
 let savedShards = new Set();
 const PROGRESS_KEY = 'rain-echoes-progress-v1';
+const CHECKPOINT_KEY = 'rain-echoes-checkpoint-v1';
+let checkpointAcc = 0;
 
 let time = 0;
 let toast = null, toastT = 0;
@@ -458,7 +460,107 @@ function persistProgress(){
 function clearProgress(){
   unlocked = 0;
   savedShards = new Set();
+  clearCheckpoint();
   try { localStorage.removeItem(PROGRESS_KEY); } catch(e){}
+}
+
+/* ---------- 关卡内位置存档 ---------- */
+function saveCheckpoint(){
+  if (state !== 'playing' && state !== 'paused') return;
+  try {
+    localStorage.setItem(CHECKPOINT_KEY, JSON.stringify({
+      level: levelIndex,
+      player: {
+        x: player.x, y: player.y, vx: player.vx, vy: player.vy,
+        onGround: player.onGround, face: player.face
+      },
+      ghosts: ghosts.map(g => ({
+        path: g.path.map(p => [p.x, p.y, p.f || 1]),
+        idx: g.idx,
+        done: g.done
+      })),
+      history: history.map(p => [p.x, p.y, p.f || 1]),
+      enemies: enemies.map(e => ({ x: e.x, y: e.y, bob: e.bob })),
+      deaths,
+      ghostsSpawned,
+      savedAt: Date.now()
+    }));
+  } catch(e){}
+}
+function loadCheckpoint(){
+  try {
+    const raw = localStorage.getItem(CHECKPOINT_KEY);
+    if (!raw) return null;
+    const cp = JSON.parse(raw);
+    if (!cp || !Number.isInteger(cp.level) || cp.level < 0 || cp.level >= LEVELS.length) return null;
+    if (!cp.player || !Number.isFinite(+cp.player.x) || !Number.isFinite(+cp.player.y)) return null;
+    if (!Array.isArray(cp.history)) return null;
+    return cp;
+  } catch(e){
+    return null;
+  }
+}
+function clearCheckpoint(){
+  try { localStorage.removeItem(CHECKPOINT_KEY); } catch(e){}
+}
+function restoreCheckpoint(cp){
+  if (!cp) return;
+  const idx = clamp(parseInt(cp.level, 10) || 0, 0, LEVELS.length - 1);
+  shardCollected = new Set(savedShards);
+  ghostsSpawned = Math.max(0, parseInt(cp.ghostsSpawned, 10) || 0);
+  deaths = Math.max(0, parseInt(cp.deaths, 10) || 0);
+  loadLevel(idx);
+
+  const p = cp.player || {};
+  if (Number.isFinite(+p.x) && Number.isFinite(+p.y)){
+    player.x = clamp(+p.x, 0, W - PW);
+    player.y = clamp(+p.y, -PH, H + 200);
+    player.vx = 0;
+    player.vy = Number.isFinite(+p.vy) ? +p.vy : 0;
+    player.onGround = !!p.onGround;
+    player.face = p.face === -1 ? -1 : 1;
+    player.coyote = 0;
+    player.jumpBuf = 0;
+  }
+
+  if (Array.isArray(cp.ghosts)){
+    ghosts = cp.ghosts.map(g => {
+      const path = (Array.isArray(g.path) ? g.path : []).map(pt => ({
+        x: +pt[0], y: +pt[1], f: pt[2] === -1 ? -1 : 1
+      })).filter(pt => Number.isFinite(pt.x) && Number.isFinite(pt.y));
+      if (!path.length) return null;
+      const gi = clamp(parseInt(g.idx, 10) || 0, 0, path.length - 1);
+      return {
+        path, idx: gi, done: !!g.done,
+        x: path[gi].x, y: path[gi].y, face: path[gi].f || 1
+      };
+    }).filter(Boolean).slice(-MAX_GHOSTS);
+  }
+
+  if (Array.isArray(cp.history)){
+    history = cp.history.map(pt => ({
+      x: +pt[0], y: +pt[1], f: pt[2] === -1 ? -1 : 1
+    })).filter(pt => Number.isFinite(pt.x) && Number.isFinite(pt.y)).slice(-MAX_FRAMES);
+  }
+
+  if (Array.isArray(cp.enemies)){
+    enemies.forEach((e, i) => {
+      const s = cp.enemies[i];
+      if (s && Number.isFinite(+s.x) && Number.isFinite(+s.y)){
+        e.x = clamp(+s.x, 8, W - e.w - 8);
+        e.y = clamp(+s.y, 100, 500 - e.h - 2);
+        e.bob = Number.isFinite(+s.bob) ? +s.bob : 0;
+      }
+    });
+  }
+
+  updatePressed();
+  checkpointAcc = 0;
+  state = 'playing';
+  overlay.classList.add('hidden');
+  overlay.innerHTML = '';
+  setPauseVisible(true);
+  showToast('已恢复上次位置');
 }
 
 /* ---------- 触屏 ---------- */
@@ -503,6 +605,7 @@ function updatePauseMute(){
 }
 function openPause(){
   if (state !== 'playing') return;
+  saveCheckpoint();
   state = 'paused';
   updatePauseMute();
   pauseMenu.classList.remove('hidden');
@@ -529,6 +632,7 @@ function setupPauseMenu(){
   const restart = document.getElementById('pauseRestartBtn');
   if (restart) restart.addEventListener('click', () => {
     if (state !== 'paused') return;
+    clearCheckpoint();
     pauseMenu.classList.add('hidden');
     loadLevel(levelIndex);
     state = 'playing';
@@ -536,6 +640,7 @@ function setupPauseMenu(){
   });
   const levels = document.getElementById('pauseLevelsBtn');
   if (levels) levels.addEventListener('click', () => {
+    saveCheckpoint();
     pauseMenu.classList.add('hidden');
     state = 'title';
     showTitle();
@@ -547,6 +652,7 @@ function setupPauseMenu(){
   });
   const back = document.getElementById('pauseBackBtn');
   if (back) back.addEventListener('click', () => {
+    saveCheckpoint();
     window.location.href = 'index.html';
   });
 }
@@ -613,6 +719,7 @@ function loadLevel(i){
   touchInput.left = false;
   touchInput.right = false;
   document.querySelectorAll('.touch-btn.pressed').forEach(b => b.classList.remove('pressed'));
+  checkpointAcc = 0;
   showToast(level.name);
 }
 
@@ -784,6 +891,7 @@ function tryRewind(){
 
 function restartLevel(){
   if (state !== 'playing') return;
+  clearCheckpoint();
   loadLevel(levelIndex);
   showToast('回到起点');
 }
@@ -821,6 +929,7 @@ function checkHazards(){
 
 function die(reason){
   if (state !== 'playing') return;
+  clearCheckpoint();
   deaths++;
   deathMsg = reason === 'spike' ? '尖刺 · 下次看清地面'
            : reason === 'enemy' ? '噬影抓住了你'
@@ -837,6 +946,9 @@ function die(reason){
 
 function winLevel(){
   if (state !== 'playing') return;
+  clearCheckpoint();
+  unlocked = Math.max(unlocked, levelIndex + 1);
+  persistProgress();
   state = 'clear';
   clearT = 1.15;
   shake = Math.max(shake, 4);
@@ -885,6 +997,12 @@ function tick(dt){
     if (state === 'playing'){
       history.push({ x: player.x, y: player.y, f: player.face });
       if (history.length > MAX_FRAMES) history.shift();
+    }
+
+    checkpointAcc += dt;
+    if (checkpointAcc >= 3){
+      checkpointAcc = 0;
+      saveCheckpoint();
     }
 
     // 按钮上的小粒子
@@ -1530,12 +1648,17 @@ function drawPause(){
 /* ---------- 界面 ---------- */
 function showTitle(){
   loadProgress();
+  const checkpoint = loadCheckpoint();
+  const cpLevel = checkpoint ? checkpoint.level : null;
   setPauseVisible(false);
   overlay.classList.remove('hidden');
 
-  const hasProgress = unlocked > 0 || savedShards.size > 0;
-  const continueIndex = unlocked >= LEVELS.length ? 0 : Math.min(unlocked, LEVELS.length - 1);
-  const continueLabel = unlocked >= LEVELS.length ? '再玩一次' : '继续 · 第 ' + (continueIndex + 1) + ' 关';
+  const hasProgress = unlocked > 0 || savedShards.size > 0 || !!checkpoint;
+  const fallbackIndex = unlocked >= LEVELS.length ? 0 : Math.min(unlocked, LEVELS.length - 1);
+  const continueIndex = cpLevel != null ? cpLevel : fallbackIndex;
+  const continueLabel = cpLevel != null
+    ? '继续上次位置 · 第 ' + (cpLevel + 1) + ' 关'
+    : (unlocked >= LEVELS.length ? '再玩一次' : '继续 · 第 ' + (continueIndex + 1) + ' 关');
   const menu = hasProgress
     ? '<div class="menu">' +
         '<button class="cta" id="continueBtn">' + continueLabel + '</button>' +
@@ -1546,7 +1669,8 @@ function showTitle(){
           ).join('') +
         '</div>' +
         '<p class="progress-note">已通关 ' + Math.min(unlocked, LEVELS.length) + ' / ' + LEVELS.length +
-          ' · 记忆碎片 ' + savedShards.size + ' / ' + TOTAL_SHARDS + '</p>' +
+          ' · 记忆碎片 ' + savedShards.size + ' / ' + TOTAL_SHARDS +
+          (cpLevel != null ? ' · 有未完成进度' : '') + '</p>' +
         '<button type="button" class="link-reset" id="resetProgressBtn">从头开始（清除进度）</button>' +
       '</div>'
     : '';
@@ -1576,7 +1700,8 @@ function showTitle(){
   if (hasProgress){
     document.getElementById('continueBtn').addEventListener('click', () => {
       initAudio();
-      startAtLevel(continueIndex);
+      if (cpLevel != null) restoreCheckpoint(checkpoint);
+      else startAtLevel(continueIndex);
     });
     overlay.querySelectorAll('.level-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1601,6 +1726,7 @@ function showTitle(){
 
 function beginLevel(i){
   if (i < 0 || i >= LEVELS.length) i = 0;
+  clearCheckpoint();
   ghostsSpawned = 0;
   deaths = 0;
   shardCollected = new Set(savedShards);
@@ -1698,11 +1824,21 @@ setupPauseMenu();
 const backLink = document.getElementById('backLink');
 if (backLink){
   backLink.addEventListener('click', (e) => {
-    if (state === 'playing' || state === 'paused' || state === 'dead' || state === 'clear'){
-      if (!window.confirm('离开当前关卡？已通关的关卡和记忆碎片会保存。')) e.preventDefault();
+    if (state === 'playing' || state === 'paused'){
+      if (!window.confirm('离开当前关卡？进度会保存，可从标题页继续。')) e.preventDefault();
+      else saveCheckpoint();
+    } else if (state === 'dead' || state === 'clear'){
+      if (!window.confirm('离开当前关卡？已通关进度会保存。')) e.preventDefault();
     }
   });
 }
+
+window.addEventListener('pagehide', () => {
+  if (state === 'playing' || state === 'paused') saveCheckpoint();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (state === 'playing' || state === 'paused')) saveCheckpoint();
+});
 
 let lastT = performance.now();
 let acc = 0;

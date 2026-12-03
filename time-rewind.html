@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="icon" href="favicon.ico" sizes="any" />
-<meta name="description" content="按 R 回到 5 秒前，把过去的自己留在时间里。6 关时间回溯平台跳跃，支持键盘与触屏。" />
+<meta name="description" content="按 R 回到 5 秒前，把过去的自己留在时间里。6 关主线 + 1 关挑战时间回溯平台跳跃，支持键盘与触屏。" />
 <meta name="author" content="GuiJi7z" />
 <meta name="theme-color" content="#0b1122" />
 <link rel="canonical" href="https://at7th.bot.cd/time-rewind" />
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="雨夜回响 · Rain Echoes" />
 <meta property="og:title" content="回溯 · Time Rewind" />
-<meta property="og:description" content="6 关时间回溯平台跳跃：按 R 回到 5 秒前，用过去的自己解开现在的机关。" />
+<meta property="og:description" content="6 关主线 + 1 关挑战时间回溯平台跳跃：按 R 回到 5 秒前，用过去的自己解开现在的机关。" />
 <meta property="og:url" content="https://at7th.bot.cd/time-rewind" />
 <meta property="og:image" content="https://at7th.bot.cd/screenshots/rewind.png" />
 <meta property="og:image:width" content="1280" />
@@ -22,7 +22,7 @@
 <meta property="og:locale" content="zh_CN" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="回溯 · Time Rewind" />
-<meta name="twitter:description" content="6 关时间回溯平台跳跃：按 R 回到 5 秒前，用过去的自己解开现在的机关。" />
+<meta name="twitter:description" content="6 关主线 + 1 关挑战时间回溯平台跳跃：按 R 回到 5 秒前，用过去的自己解开现在的机关。" />
 <meta name="twitter:image" content="https://at7th.bot.cd/screenshots/rewind.png" />
 <title>回溯 · Time Rewind</title>
 <style>
@@ -259,6 +259,7 @@ let pressed = [];
 let lastPressed = [];
 let ghostsSpawned = 0;
 let enemies = [];
+let sweepers = [];
 let shardCollected = new Set();
 let deaths = 0;
 let unlocked = 0;
@@ -382,9 +383,29 @@ const LEVELS = [
     enemies: [ { x: 750, y: 430 } ],
     shard: { x: 430, y: 396, w: 16, h: 16 },
     exit: { x: 880, y: 440, w: 54, h: 60 }
+  },
+  {
+    name: '挑战关 · 风口',
+    hint: '两个分身按住门，一个引开噬影；最后，等风口过去。',
+    spawn: { x: 60, y: 470 },
+    solids: [ { x: 0, y: 500, w: 960, h: 40 } ],
+    plates: [
+      { x: 80,  y: 486, w: 70, h: 14 },
+      { x: 440, y: 486, w: 70, h: 14 }
+    ],
+    doors: [
+      { x: 240, y: 290, w: 26, h: 210, plate: 0 },
+      { x: 640, y: 290, w: 26, h: 210, plate: 1 }
+    ],
+    spikes: [ { x: 310, y: 486, w: 55, h: 14 } ],
+    enemies: [ { x: 720, y: 430 } ],
+    sweepers: [ { x: 840, y: 300, w: 22, h: 70, minY: 230, maxY: 430, speed: 1.8, phase: 0 } ],
+    shard: { x: 700, y: 396, w: 16, h: 16 },
+    exit: { x: 900, y: 440, w: 54, h: 60 }
   }
 ];
 const TOTAL_SHARDS = LEVELS.filter(l => l.shard).length;
+const MAIN_FINAL_INDEX = 5;
 
 /* ---------- 音频 ---------- */
 let ac = null;
@@ -483,6 +504,7 @@ function saveCheckpoint(){
       enemies: enemies.map(e => ({ x: e.x, y: e.y, bob: e.bob })),
       deaths,
       ghostsSpawned,
+      time,
       savedAt: Date.now()
     }));
   } catch(e){}
@@ -554,6 +576,8 @@ function restoreCheckpoint(cp){
     });
   }
 
+  if (Number.isFinite(+cp.time)) time = +cp.time;
+  updateSweepers();
   updatePressed();
   checkpointAcc = 0;
   state = 'playing';
@@ -712,6 +736,7 @@ function loadLevel(i){
     x: e.x, y: e.y, w: 24, h: 24,
     bob: Math.random() * 3, _idle: true, _target: null
   }));
+  sweepers = (level.sweepers || []).map(s => ({ ...s }));
   pressed = level.plates.map(() => false);
   lastPressed = pressed.slice();
   updatePressed();
@@ -788,6 +813,13 @@ function updateEnemies(dt){
     }
     e.x = clamp(e.x, 8, W - e.w - 8);
     e.y = clamp(e.y, 100, 500 - e.h - 2);
+  }
+}
+
+function updateSweepers(){
+  for (const s of sweepers){
+    s.y = s.minY + (s.maxY - s.minY) *
+      (0.5 + 0.5 * Math.sin(time * s.speed + (s.phase || 0)));
   }
 }
 
@@ -923,6 +955,12 @@ function checkHazards(){
       return;
     }
   }
+  for (const s of sweepers){
+    if (overlapRect(playerRect(), { x: s.x + 3, y: s.y + 3, w: s.w - 6, h: s.h - 6 })){
+      die('sweeper');
+      return;
+    }
+  }
   if (player.y > H + 60){ die('fall'); return; }
   if (overlapRect(playerRect(), level.exit)) winLevel();
 }
@@ -933,6 +971,7 @@ function die(reason){
   deaths++;
   deathMsg = reason === 'spike' ? '尖刺 · 下次看清地面'
            : reason === 'enemy' ? '噬影抓住了你'
+           : reason === 'sweeper' ? '被风口切中了'
            : reason === 'fall' ? '坠入了黑暗'
            : '回到起点';
   state = 'dead';
@@ -975,6 +1014,7 @@ function tick(dt){
     updatePlayer(dt);
     updatePressed();
     updateEnemies(dt);
+    updateSweepers();
 
     // 按钮按下 / 松开的音效
     let changed = false;
@@ -1025,7 +1065,7 @@ function tick(dt){
     if (clearT <= 0){
       unlocked = Math.max(unlocked, levelIndex + 1);
       persistProgress();
-      if (levelIndex >= LEVELS.length - 1){
+      if (levelIndex === MAIN_FINAL_INDEX || levelIndex >= LEVELS.length - 1){
         state = 'win';
         showWin();
       } else {
@@ -1180,7 +1220,41 @@ function drawLevel(){
     }
   });
 
+  drawSweepers();
   drawExit();
+}
+
+function drawSweepers(){
+  for (const s of sweepers){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,140,100,.14)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 7]);
+    ctx.beginPath();
+    ctx.moveTo(s.x + s.w / 2, s.minY);
+    ctx.lineTo(s.x + s.w / 2, s.maxY + s.h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.shadowColor = 'rgba(255,90,70,.85)';
+    ctx.shadowBlur = 22;
+    const g = ctx.createLinearGradient(s.x, 0, s.x + s.w, 0);
+    g.addColorStop(0, 'rgba(255,120,80,.2)');
+    g.addColorStop(0.5, 'rgba(255,170,110,.85)');
+    g.addColorStop(1, 'rgba(255,120,80,.2)');
+    pathRR(s.x, s.y, s.w, s.h, 8);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = 'rgba(255,220,180,.85)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,245,220,.8)';
+    ctx.fillRect(s.x + s.w / 2 - 1.5, s.y + 8, 3, Math.max(0, s.h - 16));
+    ctx.restore();
+  }
 }
 
 function drawExit(){
@@ -1658,7 +1732,11 @@ function showTitle(){
   const continueIndex = cpLevel != null ? cpLevel : fallbackIndex;
   const continueLabel = cpLevel != null
     ? '继续上次位置 · 第 ' + (cpLevel + 1) + ' 关'
-    : (unlocked >= LEVELS.length ? '再玩一次' : '继续 · 第 ' + (continueIndex + 1) + ' 关');
+    : (unlocked >= LEVELS.length
+        ? '再玩一次'
+        : unlocked === LEVELS.length - 1
+          ? '挑战关 · 第 ' + (continueIndex + 1) + ' 关'
+          : '继续 · 第 ' + (continueIndex + 1) + ' 关');
   const menu = hasProgress
     ? '<div class="menu">' +
         '<button class="cta" id="continueBtn">' + continueLabel + '</button>' +
@@ -1694,7 +1772,7 @@ function showTitle(){
     menu +
     help +
     (hasProgress ? '' : '<button class="cta" id="startBtn">开 始</button>') +
-    '<p class="hintline">6 关 · 6 枚记忆碎片 · 键盘 / 触屏</p>' +
+    '<p class="hintline">6 关主线 + 1 关挑战 · 7 枚记忆碎片 · 键盘 / 触屏</p>' +
     '</div>';
 
   if (hasProgress){
@@ -1752,11 +1830,14 @@ function startGame(){
 
 function showWin(){
   setPauseVisible(false);
+  const allCleared = unlocked >= LEVELS.length;
+  const winTitle = allCleared ? '全部通关' : '主线通关';
+  const winExtra = allCleared ? '' : '<br><span style="color:#e0b477">挑战关已解锁 · 从「关卡选择」进入</span>';
   overlay.classList.remove('hidden');
   overlay.innerHTML = '<div class="panel">' +
-    '<h1 class="victory-title">通 关</h1>' +
+    '<h1 class="victory-title">' + winTitle + '</h1>' +
     '<p class="victory-text">你终于明白——<br>所谓回溯，不是后悔，<br>而是把<b>过去的自己</b>，借给现在的自己。</p>' +
-    '<p class="small-note">记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS + ' · 死亡 ' + deaths + ' 次<br>这一路上，你一共留下了 ' + ghostsSpawned + ' 个过去的自己。</p>' +
+    '<p class="small-note">记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS + ' · 死亡 ' + deaths + ' 次<br>这一路上，你一共留下了 ' + ghostsSpawned + ' 个过去的自己。' + winExtra + '</p>' +
     '<button class="cta" id="againBtn">再玩一次</button>' +
     '<button class="link-reset win-levels" id="levelsBtn">关卡选择</button>' +
     '</div>';
@@ -1865,6 +1946,7 @@ window.__rewind = {
   get player(){ return { x: player.x, y: player.y, vx: player.vx, vy: player.vy, onGround: player.onGround }; },
   get ghosts(){ return ghosts.map(g => ({ x: g.x, y: g.y, done: g.done, frames: g.path.length })); },
   get enemies(){ return enemies.map(e => ({ x: e.x, y: e.y, idle: e._idle, bait: !!(e._target && e._target.bait) })); },
+  get sweepers(){ return sweepers.map(s => ({ x: s.x, y: s.y, minY: s.minY, maxY: s.maxY })); },
   get shards(){ return Array.from(shardCollected); },
   get deaths(){ return deaths; },
   get muted(){ return muted; },

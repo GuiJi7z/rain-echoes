@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="icon" href="favicon.ico" sizes="any" />
-<meta name="description" content="23:47，暴雨，门铃响了第三次。一个文字悬疑故事：观察线索，做出选择，走向 8 个不同结局。" />
+<meta name="description" content="23:47，暴雨，门铃响了第三次。一个文字悬疑故事：观察线索，做出选择，走向 9 个不同结局。" />
 <meta name="author" content="GuiJi7z" />
 <meta name="theme-color" content="#0b1122" />
 <link rel="canonical" href="https://at7th.bot.cd/rain-knock" />
@@ -14,7 +14,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="雨夜回响 · Rain Echoes" />
 <meta property="og:title" content="雨夜敲门人 · 一个雨夜短篇" />
-<meta property="og:description" content="一个雨夜，三次门铃，8 个结局。你能看清门外的人吗？" />
+<meta property="og:description" content="一个雨夜，三次门铃，9 个结局。你能看清门外的人吗？" />
 <meta property="og:url" content="https://at7th.bot.cd/rain-knock" />
 <meta property="og:image" content="https://at7th.bot.cd/screenshots/rain-knock.png" />
 <meta property="og:image:width" content="1280" />
@@ -22,7 +22,7 @@
 <meta property="og:locale" content="zh_CN" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="雨夜敲门人 · 一个雨夜短篇" />
-<meta name="twitter:description" content="一个雨夜，三次门铃，8 个结局。你能看清门外的人吗？" />
+<meta name="twitter:description" content="一个雨夜，三次门铃，9 个结局。你能看清门外的人吗？" />
 <meta name="twitter:image" content="https://at7th.bot.cd/screenshots/rain-knock.png" />
 <title>雨夜敲门人 · 一个雨夜短篇</title>
 <style>
@@ -376,7 +376,7 @@
     <div class="stats">
       <span id="clueStat">线索 0</span>
       <span class="sep">·</span>
-      <button id="statGalleryBtn" class="stat-link" type="button" title="查看结局册">结局 <b id="endCount">0</b>/8</button>
+      <button id="statGalleryBtn" class="stat-link" type="button" title="查看结局册">结局 <b id="endCount">0</b>/9</button>
     </div>
     <button id="restartBtn" type="button">重新开始</button>
   </header>
@@ -394,7 +394,7 @@
     <p class="tip">观察，判断，然后选择。<br>有些细节，只有在你愿意多看一眼的时候才会出现。</p>
     <button id="startBtn" class="start-btn" type="button">开始故事</button>
     <button id="continueBtn" class="link-btn" type="button" hidden>继续上次进度</button>
-    <p class="meta">约 15 分钟 · 8 个结局 · 进度自动保存</p>
+    <p class="meta">约 15 分钟 · 9 个结局 · 进度自动保存</p>
     <button id="startGalleryBtn" class="link-btn" type="button">查看结局册</button>
   </div>
 </div>
@@ -517,7 +517,8 @@ const CLUES = {
   c3: '没打开的伞',
   c4: '六楼已经亮了',
   c5: '门卫看见雨衣男人',
-  c6: '他找的是 601'
+  c6: '他找的是 601',
+  c7: '外卖员看见了男人'
 };
 
 const ENDINGS = {
@@ -528,9 +529,10 @@ const ENDINGS = {
   e5: { title: '未挂断的电话', tag: '生存结局', line: '你活了下来。从今晚起，你会记得留意那些“不对劲”的细节。', hint: '留意她手腕上一直亮着的屏幕。' },
   e6: { title: '楼梯间', tag: '隐藏结局', line: '你听见了楼梯间里的脚步声。原来她从来不是一个人来的。', hint: '电梯里的按钮，和门卫没说完的话。' },
   e7: { title: '同一场雨', tag: '余味结局', line: '门里门外，谁才是被追赶的人？', hint: '你记得那张雨衣下面的脸。' },
-  e8: { title: '对门的灯', tag: '邻里结局', line: '这层楼里，不止你一个人醒着。', hint: '602 的邻居，也许知道些什么。' }
+  e8: { title: '对门的灯', tag: '邻里结局', line: '这层楼里，不止你一个人醒着。', hint: '602 的邻居，也许知道些什么。' },
+  e9: { title: '顺路的人', tag: '善意结局', line: '他本来只需要把餐送到门口。', hint: '半小时前，是谁给你送过餐？' }
 };
-const ENDING_ORDER = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8'];
+const ENDING_ORDER = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9'];
 
 const ASK_CHOICES = [
   { t: '「你身后根本没有人。」', req: ['c1'], to: 'expose' },
@@ -538,6 +540,7 @@ const ASK_CHOICES = [
   { t: '「你手机是不是一直在录音？」', req: ['c2'], to: 'expose' },
   { t: '「雨衣男人是不是躲在楼梯间？」', req: ['c4', 'c5'], to: 'stairwell' },
   { t: '「602 的邻居说，他找的是 601。」', req: ['c6'], to: 'neighbor' },
+  { t: '「外卖员小周在楼下，他看见你们了。」', req: ['c7'], to: 'rider' },
   { t: '「我这就报警，你在门口等着。」', to: 'report' },
   { t: '「……算了，你进来吧。」', to: 'open_care' }
 ];
@@ -612,6 +615,10 @@ const NODES = {
       { t: '（给 602 发条消息）', reveal: {
           clue: 'c6',
           text: '你退回玄关，给 602 的邻居发了条消息。半分钟后，对方回复：“刚才有个穿雨衣的男人来敲我的门，说找 601。我说他找错了。他没坐电梯，往楼梯间去了。你那边没事吧？” 你盯着屏幕——你家就是 601。那个男人根本不是来找 602 的。'
+      } },
+      { t: '（接起外卖员的电话）', reveal: {
+          clue: 'c7',
+          text: '你的手机在口袋里震动。是外卖员小周——半小时前给你送过餐。他压着嗓子说：“哥，刚才有个男的跟着我上楼，问我 601 是不是一个人住。我没敢说。我现在在楼下，你要不要我上来？” 你握紧手机。他看见了那个男人，而且那个男人问的是你家。'
       } },
       { t: '开门让她进来', to: 'open_care' },
       { t: '隔着门问几句', to: 'ask' },
@@ -700,6 +707,17 @@ const NODES = {
       '后来警察在楼下抓到了那个雨衣男人。602 的邻居给你递了一杯热水，说：“以后晚上听见动静，先给我发消息。” 你住在这层楼三年，第一次觉得，对门那盏灯是亮着的。'
     ],
     end: 'e8'
+  },
+
+  rider: {
+    text: [
+      '你隔着门，把手机举到门边：“小周在楼下。他看见你们了。”',
+      '门外的哭声停了。她的声音变得很轻：“……谁？”',
+      '“送外卖的小周。半小时前，他看见你身后的那个男人跟着他上楼，还问 601 是不是一个人住。”你按下免提。小周的声音从听筒里传出来，带着雨声：“哥，警察马上到，我就在单元门口。你别开门。”',
+      '楼道里突然乱了。高跟鞋声、男人压低嗓子的咒骂、对门开锁的声音——602 的邻居也探出头。小周在楼下喊了一声：“人往楼梯间跑了！”脚步追下去，警笛从雨里钻出来。',
+      '后来警察在小区门口抓到了那个雨衣男人。小周把外卖箱往肩上一甩，说：“哥，下次别点这么晚了。”你给他转了一个红包，他没收，只回了一句：顺路。'
+    ],
+    end: 'e9'
   },
 
   expose: {
@@ -1017,7 +1035,7 @@ function showEnding(id){
 
   const note = document.createElement('p');
   note.className = 'ending-note';
-  note.textContent = '结局收集 ' + unlocked.size + ' / 8' + (isNew ? ' · 新结局已记录' : '');
+  note.textContent = '结局收集 ' + unlocked.size + ' / 9' + (isNew ? ' · 新结局已记录' : '');
 
   const gal = document.createElement('button');
   gal.type = 'button';
@@ -1049,7 +1067,7 @@ function showEnding(id){
 /* ---------- 结局册 ---------- */
 function renderGallery(){
   galleryList.innerHTML = '';
-  galleryCount.textContent = '已收集 ' + unlocked.size + ' / 8 个结局';
+  galleryCount.textContent = '已收集 ' + unlocked.size + ' / 9 个结局';
   ENDING_ORDER.forEach(id => {
     const meta = ENDINGS[id];
     const has = unlocked.has(id);

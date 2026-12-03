@@ -800,21 +800,31 @@ function setupTouchControls(){
 
 /* ---------- 暂停菜单 ---------- */
 const pauseMenu = document.getElementById('pauseMenu');
+let pauseReturnFocus = null;
 function updatePauseMute(){
   const btn = document.getElementById('pauseMuteBtn');
   if (btn) btn.textContent = muted ? '开启声音' : '静音';
 }
 function openPause(){
   if (state !== 'playing') return;
+  const active = document.activeElement;
+  pauseReturnFocus = active && active !== document.body
+    ? active
+    : document.getElementById('pauseBtn');
   saveCheckpoint();
   state = 'paused';
   updatePauseMute();
   pauseMenu.classList.remove('hidden');
+  const resume = document.getElementById('pauseResumeBtn');
+  if (resume) resume.focus();
 }
 function closePause(){
   if (state !== 'paused') return;
   state = 'playing';
   pauseMenu.classList.add('hidden');
+  const el = pauseReturnFocus;
+  pauseReturnFocus = null;
+  if (el && el.focus) el.focus();
 }
 function setPauseVisible(visible){
   const btn = document.getElementById('pauseBtn');
@@ -862,6 +872,21 @@ function setupPauseMenu(){
   if (back) back.addEventListener('click', () => {
     saveCheckpoint();
     window.location.href = 'index.html';
+  });
+  pauseMenu.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const items = Array.from(pauseMenu.querySelectorAll('button'))
+      .filter(btn => !btn.disabled && btn.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first){
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last){
+      e.preventDefault();
+      first.focus();
+    }
   });
 }
 

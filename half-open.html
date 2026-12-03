@@ -44,7 +44,9 @@
       #080b11;
     overflow-x:hidden;
   }
-  #app{ position:relative; z-index:1; width:min(1000px,100%); margin:0 auto; padding:0 18px 34px; }
+  body.intro{ overflow:hidden; }
+  #continueBtn{ display:block; margin:12px auto 0; }
+  #app{ position:relative; z-index:1; width:min(1000px,100%); margin:0 auto; padding:0 18px 14px; }
   body.intro #app{ visibility:hidden; }
   .topbar{ display:flex; align-items:center; gap:10px; padding:16px 0 14px; border-bottom:1px solid var(--line); }
   .back-btn{
@@ -55,6 +57,11 @@
   .back-btn:hover{ color:var(--amber2); border-color:rgba(217,160,102,.45); }
   .brand{ font-family:var(--serif); font-size:17px; letter-spacing:.14em; color:#e9e2d3; white-space:nowrap; }
   .brand span{ font-family:var(--sans); font-size:9px; letter-spacing:.24em; color:#6e7c90; margin-left:7px; }
+  .rotate-tip{ display:none; color:var(--amber); font-size:10.5px; white-space:nowrap; }
+  @media (orientation:portrait) and (pointer:coarse){
+    .brand span{ display:none; }
+    .rotate-tip{ display:inline; }
+  }
   .stats{ margin-left:auto; display:flex; align-items:center; gap:10px; font-size:11.5px; color:#8d99aa; }
   .stat-link{
     appearance:none; background:none; border:none; padding:0; font:inherit; color:inherit;
@@ -68,11 +75,27 @@
   }
   .icon-btn:hover{ color:var(--amber2); border-color:rgba(217,160,102,.45); }
   .wrap{ padding-top:18px; }
+  .game-frame{
+    position:relative;
+    width:min(100%, max(360px, calc((100vh - 310px) * 16 / 9)));
+    width:min(100%, max(360px, calc((100svh - 310px) * 16 / 9)));
+    margin:0 auto;
+  }
+  .canvas-wrap{ position:relative; }
   #roomCanvas{
     display:block; width:100%; height:auto; border-radius:16px; background:#080c12;
     box-shadow:0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(170,190,220,.10) inset;
     touch-action:none; cursor:ew-resize;
   }
+  .clue-pop{
+    position:absolute; left:50%; bottom:16px; transform:translateX(-50%);
+    width:min(88%,560px); padding:10px 14px; border-radius:10px;
+    border:1px solid rgba(217,160,102,.4); background:rgba(6,10,16,.94);
+    color:#c9c2b8; font-size:12px; line-height:1.7; pointer-events:none; z-index:3;
+    box-shadow:0 12px 32px rgba(0,0,0,.5);
+  }
+  .clue-pop[hidden]{ display:none; }
+  .clue-pop b{ display:block; color:#f0d9b8; font-size:12.5px; margin-bottom:2px; }
   .room-bar{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin:14px 0 4px; }
   .room-no{ margin:0 0 3px; font-size:10.5px; letter-spacing:.22em; color:var(--amber); }
   #roomName{ margin:0; font-family:var(--serif); font-size:clamp(20px,3vw,28px); letter-spacing:.06em; color:#f0e3cc; }
@@ -99,7 +122,9 @@
     border:1px solid #fff1dd; box-shadow:0 0 16px rgba(217,160,102,.7);
   }
   .hint{ margin:6px 0 0; color:#68758a; font-size:11.5px; line-height:1.8; }
-  .found-list{ display:grid; gap:8px; margin-top:14px; }
+  .found-list{ display:grid; gap:8px; margin-top:14px; max-height:90px; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(217,160,102,.28) transparent; }
+  .found-list::-webkit-scrollbar{ width:6px; }
+  .found-list::-webkit-scrollbar-thumb{ background:rgba(217,160,102,.24); border-radius:3px; }
   .found-item{
     border:1px solid rgba(217,160,102,.22); border-radius:10px;
     background:rgba(217,160,102,.045); padding:10px 13px;
@@ -226,6 +251,7 @@
   <header class="topbar">
     <a class="back-btn" href="index.html" aria-label="返回合集" title="返回合集">←</a>
     <div class="brand">半掩 <span>HALF-OPEN</span></div>
+    <span class="rotate-tip">建议横屏游玩</span>
     <div class="stats">
       <button id="endingsBtn" class="stat-link" type="button" title="查看结局册">结局 <b id="endCount">0</b>/3</button>
       <button id="muteBtn" class="icon-btn" type="button" aria-label="静音" title="静音">M</button>
@@ -233,19 +259,24 @@
   </header>
 
   <main class="wrap">
-    <canvas id="roomCanvas" width="960" height="540" aria-label="透过门缝观察房间"></canvas>
-    <div class="room-bar">
-      <div>
-        <p class="room-no" id="roomNo">第 1 间</p>
-        <h1 id="roomName">201 · 潮声</h1>
+    <div class="game-frame">
+      <div class="canvas-wrap">
+        <canvas id="roomCanvas" width="960" height="540" aria-label="透过门缝观察房间"></canvas>
+        <div id="cluePop" class="clue-pop" hidden></div>
       </div>
-      <div id="clueCount">线索 0 / 2</div>
+      <div class="room-bar">
+        <div>
+          <p class="room-no" id="roomNo">第 1 间</p>
+          <h1 id="roomName">201 · 潮声</h1>
+        </div>
+        <div id="clueCount">线索 0 / 2</div>
+      </div>
+      <div class="slit-wrap">
+        <input id="slitRange" type="range" min="58" max="902" step="1" value="480" aria-label="移动门缝" />
+      </div>
+      <p class="hint">左右拖动门缝。让某个细节在缝隙里停留一会儿，你就能看清它。</p>
+      <div id="foundList" class="found-list"></div>
     </div>
-    <div class="slit-wrap">
-      <input id="slitRange" type="range" min="58" max="902" step="1" value="480" aria-label="移动门缝" />
-    </div>
-    <p class="hint">左右拖动门缝。让某个细节在缝隙里停留一会儿，你就能看清它。</p>
-    <div id="foundList" class="found-list"></div>
   </main>
 </div>
 
@@ -324,7 +355,7 @@
 'use strict';
 
 const W = 960, H = 540;
-const SLIT_HALF = 54;
+const SLIT_HALF = 62;
 const canvas = document.getElementById('roomCanvas');
 const ctx = canvas.getContext('2d');
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -403,6 +434,7 @@ let slitX = 480;
 let found = new Set();
 let endings = new Set();
 let memoryTimer = -1;
+let cluePopTimer = null;
 let time = 0;
 let muted = false;
 let audio = null;
@@ -622,7 +654,7 @@ function drawSlit(){
   ctx.beginPath();
   ctx.rect(0,0,W,H);
   ctx.rect(slitX-SLIT_HALF, 0, SLIT_HALF*2, H);
-  ctx.fillStyle = 'rgba(2,4,8,.93)';
+  ctx.fillStyle = 'rgba(2,4,8,.90)';
   ctx.fill('evenodd');
   ctx.restore();
 
@@ -691,7 +723,10 @@ function loadRoom(i, keepFound){
   if (!keepFound) found = new Set();
   for (const c of room.clues) c.hold = 0;
   memoryTimer = -1;
-  setSlit(480);
+  clearTimeout(cluePopTimer);
+  const pop = document.getElementById('cluePop');
+  if (pop) pop.hidden = true;
+  setSlit(room.clues[0].x);
   roomNo.textContent = '第 ' + (roomIndex + 1) + ' 间';
   roomName.textContent = room.name;
   updateFoundList();
@@ -732,6 +767,16 @@ function discover(c){
   updateFoundList();
   updateClueCount();
   saveProgress();
+  const pop = document.getElementById('cluePop');
+  if (pop){
+    pop.innerHTML = '';
+    const b = document.createElement('b'); b.textContent = c.label;
+    const s = document.createElement('span'); s.textContent = c.text;
+    pop.appendChild(b); pop.appendChild(s);
+    pop.hidden = false;
+    clearTimeout(cluePopTimer);
+    cluePopTimer = setTimeout(() => { pop.hidden = true; }, 3200);
+  }
   if (found.size >= 2){
     memoryTimer = 0.9;
   }
@@ -778,6 +823,8 @@ function startRoom(i){
 function showMemory(){
   mode = 'memory';
   saveProgress();
+  const pop = document.getElementById('cluePop');
+  if (pop) pop.hidden = true;
   const last = roomIndex >= ROOMS.length - 1;
   $('memoryKicker').textContent = '第 ' + (roomIndex + 1) + ' 间 · ' + room.name.split(' · ')[1];
   $('memoryTitle').textContent = last ? '最后一扇门' : '门缝之后';

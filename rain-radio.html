@@ -44,8 +44,10 @@
       #060911;
     overflow-x:hidden;
   }
+  body.intro{ overflow:hidden; }
+  #continueBtn{ display:block; margin:12px auto 0; }
   #rain{ position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; opacity:.8; }
-  #app{ position:relative; z-index:1; width:min(900px,100%); margin:0 auto; padding:0 18px 40px; }
+  #app{ position:relative; z-index:1; width:min(900px,100%); margin:0 auto; padding:0 18px 12px; }
   body.intro #app{ visibility:hidden; }
   .topbar{
     display:flex; align-items:center; gap:10px; padding:16px 0 14px;
@@ -72,12 +74,12 @@
     font-family:var(--sans); font-size:10px; line-height:1;
   }
   .icon-btn:hover{ color:var(--amber2); border-color:rgba(217,160,102,.45); }
-  .console{ padding-top:22px; }
+  .console{ padding-top:16px; }
   .radio{
     border:1px solid rgba(217,160,102,.22); border-radius:20px;
     background:linear-gradient(160deg, rgba(30,26,22,.55), rgba(10,13,19,.9));
     box-shadow:0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.025) inset;
-    padding:24px 26px 22px; position:relative; overflow:hidden;
+    padding:20px 24px 18px; position:relative; overflow:hidden;
   }
   .radio::before{
     content:""; position:absolute; inset:0; pointer-events:none;
@@ -86,9 +88,9 @@
   .radio-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; position:relative; }
   .radio-head span{ font-size:10px; letter-spacing:.2em; color:#7f8b9b; }
   #signalState{ color:var(--amber); font-size:10.5px; letter-spacing:.12em; white-space:nowrap; }
-  .freq-row{ display:flex; align-items:baseline; gap:8px; margin:18px 0 8px; position:relative; }
+  .freq-row{ display:flex; align-items:baseline; gap:8px; margin:14px 0 6px; position:relative; }
   #freqDisplay{
-    font-family:var(--serif); font-size:clamp(46px,8vw,66px); line-height:1;
+    font-family:var(--serif); font-size:clamp(44px,7vw,56px); line-height:1;
     color:#f4dfc2; letter-spacing:.02em; text-shadow:0 0 28px rgba(217,160,102,.28);
     font-variant-numeric:tabular-nums;
   }
@@ -132,7 +134,7 @@
   .dial-markers span.found{ background:var(--amber); box-shadow:0 0 10px rgba(217,160,102,.8); }
   .dial-markers span.hidden-dot{ display:none; }
   .dial-labels{ display:flex; justify-content:space-between; margin:2px 6px 0; color:#5e6b7d; font-size:9.5px; letter-spacing:.08em; }
-  .radio-actions{ display:flex; gap:8px; align-items:center; margin:12px 0 14px; }
+  .radio-actions{ display:flex; gap:8px; align-items:center; margin:10px 0 12px; }
   .radio-actions button{
     appearance:none; cursor:pointer; font-family:var(--sans); font-size:12px;
     border-radius:999px; padding:7px 14px; color:#e5d3b7;
@@ -141,13 +143,13 @@
   .radio-actions button:hover{ background:rgba(217,160,102,.15); border-color:rgba(217,160,102,.55); }
   #scanBtn[disabled]{ opacity:.45; cursor:not-allowed; }
   .scan-note{ margin-left:auto; font-size:10.5px; color:#667386; }
-  .wave{ display:block; width:100%; height:64px; margin:0 0 14px; border-radius:8px; background:rgba(5,8,13,.45); }
-  .station-head{ display:flex; align-items:baseline; gap:10px; border-top:1px solid rgba(150,170,200,.1); padding-top:14px; }
+  .wave{ display:block; width:100%; height:54px; margin:0 0 12px; border-radius:8px; background:rgba(5,8,13,.45); }
+  .station-head{ display:flex; align-items:baseline; gap:10px; border-top:1px solid rgba(150,170,200,.1); padding-top:12px; }
   #stationTag{ font-size:10px; letter-spacing:.2em; color:var(--amber); white-space:nowrap; }
   #stationName{ margin:0; font-family:var(--serif); font-size:20px; letter-spacing:.05em; color:#f0e3cc; font-weight:600; }
   .transcript{
-    margin:12px 0 0; padding:0 0 0 14px; border-left:2px solid rgba(217,160,102,.35);
-    max-height:290px; overflow-y:auto; scrollbar-width:thin;
+    margin:10px 0 0; padding:0 0 0 14px; border-left:2px solid rgba(217,160,102,.35);
+    max-height:230px; overflow-y:auto; scrollbar-width:thin;
     scrollbar-color:rgba(217,160,102,.25) transparent;
   }
   .transcript::-webkit-scrollbar{ width:6px; }
@@ -157,13 +159,21 @@
   .transcript .whisper{ color:#e0c9a6; }
   .system-note{ color:#8d97a8; font-size:12.5px; line-height:1.8; }
   .final-choices{ display:grid; gap:8px; margin:16px 0 0; }
+  .final-choices .final-label{
+    margin:0 0 2px; color:#d9b98c; font-size:11.5px; letter-spacing:.06em;
+  }
+  .radio.final-mode .wave,
+  .radio.final-mode .radio-actions,
+  .radio.final-mode .station-list,
+  .radio.final-mode .hintline{ display:none; }
+  .radio.final-mode .transcript{ max-height:190px; }
   .final-choices button{
     appearance:none; cursor:pointer; text-align:left; font-family:var(--sans);
     border:1px solid rgba(217,160,102,.3); background:rgba(217,160,102,.05);
     color:#e6d8c4; padding:11px 14px; border-radius:9px; font-size:13.5px;
   }
   .final-choices button:hover{ background:rgba(217,160,102,.12); border-color:rgba(217,160,102,.55); }
-  .station-list{ display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
+  .station-list{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
   .station-list button{
     appearance:none; cursor:pointer; font-family:var(--sans); font-size:10.5px;
     border:1px solid rgba(150,170,200,.18); background:rgba(255,255,255,.02);
@@ -172,7 +182,7 @@
   .station-list button.found{ color:#d9b98c; border-color:rgba(217,160,102,.35); }
   .station-list button:hover{ border-color:rgba(217,160,102,.45); }
   .station-list button.locked{ opacity:.55; }
-  .hintline{ margin:14px 0 0; color:#5f6b7d; font-size:10.5px; letter-spacing:.04em; }
+  .hintline{ margin:10px 0 0; color:#5f6b7d; font-size:10.5px; letter-spacing:.04em; }
 
   /* 标题 / 结局 */
   .screen{
@@ -313,7 +323,7 @@
       </div>
       <div class="radio-actions">
         <button id="scanBtn" type="button">自动扫描</button>
-        <span class="scan-note" id="scanNote">拖动旋钮，寻找声音</span>
+        <span class="scan-note" id="scanNote">拖动旋钮 · 停留片刻自动锁定</span>
       </div>
       <canvas id="wave" class="wave" width="800" height="64" aria-hidden="true"></canvas>
       <div class="station-head">
@@ -325,7 +335,7 @@
       </div>
       <div id="finalChoices" class="final-choices"></div>
       <div id="stationList" class="station-list" aria-label="信号记录"></div>
-      <p class="hintline">拖动调频 · ← / → 微调 · 找到 5 段声音后，最后一段会出现</p>
+      <p class="hintline">拖动调频 · ← / → 微调 · 停在信号上会自动锁定 · 收齐 5 段后，最后一段会出现</p>
     </section>
   </main>
 </div>
@@ -660,7 +670,7 @@ function updateFreqUI(){
   setSignalBars(strength);
   const { station, dist } = nearestStation(freq);
   if (!station) signalState.textContent = '雨声';
-  else if (dist < 0.16) signalState.textContent = '信号锁定';
+  else if (dist < 0.16) signalState.textContent = '接收中';
   else if (dist < 0.6) signalState.textContent = '信号接近';
   else signalState.textContent = '调谐中';
   dialMarkers.querySelectorAll('span').forEach(el => {
@@ -669,6 +679,11 @@ function updateFreqUI(){
     el.classList.toggle('hidden-dot', !!s && s.hidden && discovered.size < VISIBLE_STATIONS.length);
   });
   updateStationList();
+  const radioEl = document.querySelector('.radio');
+  if (radioEl){
+    radioEl.classList.toggle('final-mode',
+      !!(currentStation && currentStation.hidden && Math.abs(freq - currentStation.freq) < 0.05));
+  }
   setStatic(strength);
 }
 function buildDial(){
@@ -679,21 +694,38 @@ function buildDial(){
 }
 function updateStationList(){
   stationList.innerHTML = '';
-  for (const s of STATIONS){
+  const found = STATIONS.filter(s => discovered.has(s.id));
+  for (const s of found){
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.id = s.id;
-    const found = discovered.has(s.id);
-    btn.className = found ? 'found' : (s.hidden && discovered.size < VISIBLE_STATIONS.length ? 'locked' : '');
-    btn.textContent = found ? s.tag + ' · ' + s.freq.toFixed(1) : (s.hidden && discovered.size < VISIBLE_STATIONS.length ? '？？？' : s.tag + ' · 未锁定');
-    btn.disabled = s.hidden && discovered.size < VISIBLE_STATIONS.length;
+    btn.className = 'found';
+    btn.textContent = s.tag + ' · ' + s.freq.toFixed(1);
     btn.addEventListener('click', () => {
-      if (btn.disabled) return;
       cancelScan();
       tuneTo(s.freq, false);
       lockStation(s);
     });
     stationList.appendChild(btn);
+  }
+  const hiddenReady = discovered.size >= VISIBLE_STATIONS.length && !discovered.has('s6');
+  if (hiddenReady){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'found';
+    btn.textContent = '108.0 · 未知信号';
+    btn.addEventListener('click', () => {
+      cancelScan();
+      tuneTo(108, false);
+      lockStation(STATIONS.find(s => s.id === 's6'));
+    });
+    stationList.appendChild(btn);
+  }
+  if (!found.length && !hiddenReady){
+    const note = document.createElement('span');
+    note.style.cssText = 'align-self:center;font-size:10.5px;color:#667386;margin-right:4px';
+    note.textContent = '还没有记录到任何信号。';
+    stationList.appendChild(note);
   }
   const count = document.createElement('span');
   count.style.cssText = 'align-self:center;font-size:10.5px;color:#667386;margin-left:4px';
@@ -707,14 +739,19 @@ function tuneTo(value, manual){
   updateFreqUI();
   if (manual){
     scheduleLock();
+    if (currentStation && currentStation.hidden &&
+        Math.abs(freq - currentStation.freq) >= 0.05){
+      currentStation = null;
+      finalChoices.innerHTML = '';
+    }
     // 离开一个已锁定的频道，回到雨声
     const near = nearestStation(freq);
     if (!near.station || near.dist >= 0.16){
       currentStation = null;
+      finalChoices.innerHTML = '';
       stationTag.textContent = '未锁定';
       stationName.textContent = '雨声';
       transcript.innerHTML = '<p class="system-note">只有雨声。把频率再调一点。</p>';
-      finalChoices.innerHTML = '';
     }
   }
   saveProgress();
@@ -756,6 +793,7 @@ function lockStation(station){
   setTimeout(() => tone(780, 0.18, 0.025), 90);
   stationTag.textContent = station.tag;
   stationName.textContent = station.name;
+  signalState.textContent = '信号锁定';
   transcript.innerHTML = '';
   for (const line of station.text){
     const p = document.createElement('p');
@@ -837,6 +875,10 @@ freqRange.addEventListener('input', () => { initAudio(); tuneTo(parseFloat(freqR
 /* ---------- 结局 ---------- */
 function renderFinalChoices(){
   finalChoices.innerHTML = '';
+  const label = document.createElement('p');
+  label.className = 'final-label';
+  label.textContent = '最后一段信号结束了。你要怎么做？';
+  finalChoices.appendChild(label);
   const opts = [
     { id: 'e1', text: '把坐标报给海岸站。' },
     { id: 'e2', text: '把频道留给码头上的女人。' },
@@ -932,7 +974,7 @@ function startGame(resume){
     resetState();
   }
   saveProgress();
-  scanNote.textContent = '拖动旋钮，寻找声音';
+  scanNote.textContent = '拖动旋钮 · 停留片刻自动锁定';
 }
 function showTitle(){
   mode = 'title';

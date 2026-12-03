@@ -73,6 +73,25 @@
     .site-title{ display:none; }
     .rotate-tip{ display:inline; }
   }
+  .portrait-hint{
+    position:fixed; top:14px; left:50%; transform:translateX(-50%);
+    z-index:110; display:flex; align-items:center; gap:10px;
+    width:min(92vw,420px); padding:10px 12px; border-radius:14px;
+    border:1px solid rgba(111,231,255,.32);
+    background:rgba(6,13,22,.96); color:#dff8ff;
+    font-family:var(--sans); box-shadow:0 16px 44px rgba(0,0,0,.55);
+  }
+  .portrait-hint[hidden]{ display:none; }
+  .portrait-icon{ font-size:20px; color:var(--cyan); line-height:1; }
+  .portrait-copy{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .portrait-copy b{ font-size:13px; color:#e8fbff; }
+  .portrait-copy span{ font-size:10.5px; color:#8ea4bd; }
+  #portraitDismiss{
+    appearance:none; cursor:pointer; flex:0 0 auto; margin-left:auto;
+    border:1px solid rgba(111,231,255,.32); border-radius:999px;
+    background:rgba(111,231,255,.08); color:#bff4ff;
+    font-family:inherit; font-size:11px; padding:6px 10px;
+  }
   canvas{
     display:block; width:100%; height:auto; border-radius:16px; background:#050b15;
     box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(110,200,255,.12) inset, 0 0 120px rgba(30,130,180,.10);
@@ -235,6 +254,11 @@
     </div>
   </div>
 </div>
+<div id="portraitHint" class="portrait-hint" hidden>
+  <span class="portrait-icon">↻</span>
+  <div class="portrait-copy"><b>建议横屏游玩</b><span>声呐视野更完整，方向键也更好按</span></div>
+  <button type="button" id="portraitDismiss">仍然竖屏</button>
+</div>
 <div id="swUpdate" class="sw-update" hidden role="status" aria-live="polite">
   <span>有新版本可用</span>
   <button type="button" id="swUpdateBtn">刷新</button>
@@ -269,6 +293,30 @@ function syncCompactUI(){
 syncCompactUI();
 window.addEventListener('resize', syncCompactUI);
 if (window.ResizeObserver) new ResizeObserver(syncCompactUI).observe(stage);
+const portraitQuery = window.matchMedia
+  ? window.matchMedia('(orientation: portrait) and (pointer: coarse)')
+  : null;
+const PORTRAIT_KEY = 'echo-map-portrait-dismissed-v1';
+let portraitDismissed = false;
+try { portraitDismissed = sessionStorage.getItem(PORTRAIT_KEY) === '1'; } catch(e){}
+const portraitHintEl = document.getElementById('portraitHint');
+function syncPortraitHint(){
+  if (!portraitHintEl) return;
+  portraitHintEl.hidden = !(state.mode === 'title' && !portraitDismissed &&
+    portraitQuery && portraitQuery.matches);
+}
+const portraitDismiss = document.getElementById('portraitDismiss');
+if (portraitDismiss){
+  portraitDismiss.addEventListener('click', () => {
+    portraitDismissed = true;
+    try { sessionStorage.setItem(PORTRAIT_KEY, '1'); } catch(e){}
+    syncPortraitHint();
+  });
+}
+if (portraitQuery){
+  if (portraitQuery.addEventListener) portraitQuery.addEventListener('change', syncPortraitHint);
+  else if (portraitQuery.addListener) portraitQuery.addListener(syncPortraitHint);
+}
 
 const LEVELS = [
   {
@@ -460,7 +508,7 @@ function updatePulses(dt){
   pulses = pulses.filter(p => p.r < p.max);
   for (let cy=0; cy<ROWS; cy++){
     for (let cx=0; cx<COLS; cx++){
-      if (glow[cy][cx] > 0) glow[cy][cx] = Math.max(0, glow[cy][cx] - dt * 0.34);
+      if (glow[cy][cx] > 0) glow[cy][cx] = Math.max(0, glow[cy][cx] - dt * 0.28);
     }
   }
 }
@@ -493,6 +541,7 @@ function completeLevel(){
 }
 function showMemory(){
   setPauseVisible(false);
+  syncPortraitHint();
   const isLast = state.levelIndex >= LEVELS.length - 1;
   overlay.classList.remove('hidden');
   overlay.innerHTML = '<div class="panel">' +
@@ -508,6 +557,7 @@ function showMemory(){
 }
 function showWin(){
   setPauseVisible(false);
+  syncPortraitHint();
   state.mode = 'win';
   overlay.classList.remove('hidden');
   overlay.innerHTML = '<div class="panel">' +
@@ -565,6 +615,7 @@ function showTitle(){
   } else {
     document.getElementById('startBtn').addEventListener('click', () => beginLevel(0));
   }
+  syncPortraitHint();
 }
 function beginLevel(i){
   loadLevel(i);
@@ -573,7 +624,9 @@ function beginLevel(i){
   overlay.innerHTML = '';
   pauseMenu.classList.add('hidden');
   setPauseVisible(true);
+  syncPortraitHint();
   showToast(level.name + ' · ' + level.hint, 4);
+  emitPulse();
 }
 function setPauseVisible(v){ pauseBtn.style.display = v ? 'inline-flex' : 'none'; }
 function openPause(){
@@ -616,7 +669,7 @@ function drawWalls(){
       if (grid[cy][cx] !== '#') continue;
       const x = cx*CELL, y = cy*CELL;
       const d = player ? Math.hypot(x+CELL/2-player.x, y+CELL/2-player.y) : 999;
-      const local = Math.max(0, 1 - d/190) * 0.24;
+      const local = Math.max(0, 1 - d/250) * 0.28;
       const a = Math.max(local, glow[cy][cx] * 0.92);
       if (a < 0.015) continue;
       ctx.save();
@@ -766,8 +819,24 @@ function drawToast(){
   ctx.fillText(toast, W/2, y+17);
   ctx.restore();
 }
+function drawTitleBackdrop(){
+  const cx = W / 2, cy = H / 2;
+  for (let i = 0; i < 3; i++){
+    const r = (time * 42 + i * 120) % 360;
+    const a = Math.max(0, 1 - r / 360) * 0.18;
+    ctx.strokeStyle = 'rgba(110,230,255,' + a + ')';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(110,230,255,.35)';
+  ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+}
 function draw(dt){
   drawBackground();
+  if (state.mode === 'title'){
+    drawTitleBackdrop();
+    return;
+  }
   if (grid){
     drawWalls();
     drawShard();
@@ -775,7 +844,7 @@ function draw(dt){
     drawPulses();
     drawPlayer();
     drawParticles(dt);
-    drawHUD();
+    if (state.mode === 'playing' || state.mode === 'paused') drawHUD();
     drawToast();
   }
 }

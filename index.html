@@ -19,11 +19,13 @@
 <meta property="og:image" content="https://at7th.bot.cd/screenshots/share.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="雨夜回响：两个游戏，一个雨夜" />
 <meta property="og:locale" content="zh_CN" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="雨夜回响 · 两个游戏，一个雨夜" />
 <meta name="twitter:description" content="一个关于时间，一个关于信任。两个单文件网页小游戏，在线试玩。" />
 <meta name="twitter:image" content="https://at7th.bot.cd/screenshots/share.png" />
+<meta name="twitter:image:alt" content="雨夜回响：两个游戏，一个雨夜" />
 <title>雨夜回响 · 两个游戏，一个雨夜</title>
 <style>
   :root{
@@ -83,6 +85,10 @@
   .sub{
     margin:0; color:#8e9ab0; font-size:14.5px; line-height:1.9; letter-spacing:.04em;
   }
+  .recent{
+    margin:14px 0 0; color:#68758b; font-size:11.5px; letter-spacing:.06em;
+  }
+  .recent b{ color:#9fb0c9; font-weight:500; }
 
   .cards{
     display:grid; gap:18px;
@@ -178,6 +184,24 @@
   }
   footer a:hover{ color:#e6c193; border-color:rgba(217,160,102,.45); }
 
+  .sw-update{
+    position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom));
+    transform:translateX(-50%); z-index:120;
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px 9px 16px; border-radius:999px;
+    border:1px solid rgba(217,160,102,.4);
+    background:rgba(10,15,24,.96); color:#e6dccb;
+    font-family:var(--sans); font-size:12px; letter-spacing:.03em;
+    box-shadow:0 12px 40px rgba(0,0,0,.55); max-width:calc(100vw - 28px);
+  }
+  .sw-update[hidden]{ display:none; }
+  .sw-update button{ appearance:none; cursor:pointer; border:0; border-radius:999px; font:inherit; }
+  #swUpdateBtn{
+    padding:6px 12px; border:1px solid rgba(217,160,102,.35);
+    background:rgba(217,160,102,.16); color:#f0d9b8;
+  }
+  .sw-update .sw-dismiss{ padding:4px 6px; background:transparent; color:#8d97a8; font-size:16px; line-height:1; }
+
   @media (max-width:560px){
     .card{ padding:22px 20px 20px; }
     .desc{ min-height:0; }
@@ -195,6 +219,7 @@
     <p class="kicker">雨夜回响 · RAIN ECHOES</p>
     <h1>两个游戏，<br>一个<em>雨夜</em>。</h1>
     <p class="sub">一个关于时间。一个关于信任。</p>
+    <p class="recent">最近更新 · <b>线索笔记本 / 挑战纪录 / 小屏适配</b></p>
   </header>
 
   <section class="cards">
@@ -223,15 +248,37 @@
 
   <footer>
     <span>两个游戏均可离线游玩，双击 HTML 文件即可打开。</span>
-    <span>建议使用 Chrome / Edge · <a href="https://github.com/GuiJi7z/rain-echoes" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/GuiJi7z/rain-echoes/issues" target="_blank" rel="noopener">反馈</a></span>
+    <span>建议使用 Chrome / Edge · <a href="https://github.com/GuiJi7z/rain-echoes" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/GuiJi7z/rain-echoes/commits/main" target="_blank" rel="noopener">更新记录</a> · <a href="https://github.com/GuiJi7z/rain-echoes/issues" target="_blank" rel="noopener">反馈</a></span>
   </footer>
 </main>
+<div id="swUpdate" class="sw-update" hidden role="status" aria-live="polite">
+  <span>有新版本可用</span>
+  <button type="button" id="swUpdateBtn">刷新</button>
+  <button type="button" id="swUpdateClose" class="sw-dismiss" aria-label="关闭更新提示">×</button>
+</div>
 <script>
-if ('serviceWorker' in navigator) {
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var box = document.getElementById('swUpdate');
+  var refresh = document.getElementById('swUpdateBtn');
+  var close = document.getElementById('swUpdateClose');
+  if (!box) return;
+  function show(){ box.hidden = false; }
+  if (refresh) refresh.addEventListener('click', function(){ location.reload(); });
+  if (close) close.addEventListener('click', function(){ box.hidden = true; });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      if (reg.waiting && navigator.serviceWorker.controller) show();
+      reg.addEventListener('updatefound', function () {
+        var worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', function () {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) show();
+        });
+      });
+    }).catch(function () {});
   });
-}
+})();
 </script>
 </body>
 </html>

@@ -16,14 +16,16 @@
 <meta property="og:title" content="雨夜敲门人 · 一个雨夜短篇" />
 <meta property="og:description" content="一个雨夜，三次门铃，9 个结局。你能看清门外的人吗？" />
 <meta property="og:url" content="https://at7th.bot.cd/rain-knock" />
-<meta property="og:image" content="https://at7th.bot.cd/screenshots/rain-knock.png" />
-<meta property="og:image:width" content="1280" />
-<meta property="og:image:height" content="720" />
+<meta property="og:image" content="https://at7th.bot.cd/screenshots/share-rain-knock.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="雨夜敲门人：门里门外，谁才是被追赶的人" />
 <meta property="og:locale" content="zh_CN" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="雨夜敲门人 · 一个雨夜短篇" />
 <meta name="twitter:description" content="一个雨夜，三次门铃，9 个结局。你能看清门外的人吗？" />
-<meta name="twitter:image" content="https://at7th.bot.cd/screenshots/rain-knock.png" />
+<meta name="twitter:image" content="https://at7th.bot.cd/screenshots/share-rain-knock.png" />
+<meta name="twitter:image:alt" content="雨夜敲门人：门里门外，谁才是被追赶的人" />
 <title>雨夜敲门人 · 一个雨夜短篇</title>
 <style>
   :root{
@@ -88,6 +90,18 @@
   }
   .back-btn:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); background:rgba(217,160,102,.05); }
   .back-btn:focus-visible{ outline:2px solid rgba(217,160,102,.4); outline-offset:2px; }
+  .icon-btn{
+    appearance:none; cursor:pointer; flex:0 0 auto;
+    width:28px; height:28px; border-radius:50%;
+    border:1px solid rgba(150,170,200,.2); background:transparent;
+    color:#9aa5b8; font-family:var(--sans); font-size:11px; line-height:1;
+    transition:color .15s, border-color .15s, background .15s;
+  }
+  .icon-btn:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); background:rgba(217,160,102,.05); }
+  .icon-btn:focus-visible{ outline:2px solid rgba(217,160,102,.4); outline-offset:2px; }
+  @media (max-width:356px){
+    .brand{ display:none; }
+  }
   .brand{
     font-size:18px; letter-spacing:.10em; color:#e9e2d3; white-space:nowrap;
   }
@@ -128,6 +142,16 @@
     font-family:var(--sans); font-size:11.5px; color:#d9b98c;
     border:1px solid rgba(217,160,102,.35); background:rgba(217,160,102,.06);
     border-radius:999px; padding:4px 10px; letter-spacing:.03em;
+  }
+  .clue-chip.new{
+    border-color:rgba(217,160,102,.65); color:#f0d9b8;
+    box-shadow:0 0 10px rgba(217,160,102,.12);
+  }
+  #clueStat.has-new{ color:#f0d9b8; border-bottom-color:rgba(217,160,102,.65); }
+  #clueStat.has-new::after{
+    content:""; display:inline-block; width:5px; height:5px; margin-left:5px;
+    border-radius:50%; background:#e8a75e; vertical-align:2px;
+    box-shadow:0 0 8px rgba(232,167,94,.7);
   }
 
   #story{
@@ -310,6 +334,8 @@
   }
   .link-btn:hover{ color:#e6c193; border-color:rgba(217,160,102,.65); }
   .screen .link-btn{ margin-top:16px; display:inline-block; }
+  .start-links{ display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .start-links .link-btn{ margin-top:0; }
   #continueBtn{ display:block; margin:14px auto 0; }
   #continueBtn[hidden]{ display:none; }
 
@@ -343,6 +369,45 @@
   }
   .modal-close:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); }
   .modal-sub{ margin:8px 0 16px; font-family:var(--sans); font-size:12px; color:#7d899d; }
+  .settings-panel{ max-width:400px; }
+  .speed-options{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0 12px; }
+  .speed-options button{
+    appearance:none; cursor:pointer; font-family:var(--sans); font-size:12.5px;
+    padding:10px 6px; border-radius:9px; border:1px solid var(--line);
+    background:rgba(255,255,255,.02); color:#9aa5b8;
+    transition:color .15s, border-color .15s, background .15s;
+  }
+  .speed-options button:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.38); }
+  .speed-options button.active{
+    color:#f0e3cc; border-color:rgba(217,160,102,.55);
+    background:rgba(217,160,102,.1);
+  }
+  .speed-options button:focus-visible{ outline:2px solid rgba(217,160,102,.4); outline-offset:2px; }
+  .settings-note{ margin:0; font-family:var(--sans); font-size:11.5px; line-height:1.75; color:#6f7a8d; }
+  .epilogue-card{
+    margin:0 0 14px; padding:14px 16px;
+    border:1px solid rgba(217,160,102,.35); border-radius:12px;
+    background:linear-gradient(180deg, rgba(217,160,102,.09), rgba(217,160,102,.025));
+  }
+  .epilogue-kicker{
+    margin:0 0 8px; font-family:var(--sans); font-size:10.5px;
+    letter-spacing:.24em; color:#d9a066;
+  }
+  .epilogue-card p{
+    margin:0 0 7px; font-size:13px; line-height:1.85; color:#b8ad9a;
+  }
+  .epilogue-card p:last-child{ margin-bottom:0; color:#d8c6a8; }
+  .gallery-filters{ display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px; }
+  .gallery-filters button{
+    appearance:none; cursor:pointer; font-family:var(--sans); font-size:11.5px;
+    padding:4px 10px; border-radius:999px; border:1px solid var(--line);
+    background:transparent; color:#8d97a8;
+  }
+  .gallery-filters button:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.38); }
+  .gallery-filters button.active{
+    color:#e6c193; border-color:rgba(217,160,102,.5); background:rgba(217,160,102,.08);
+  }
+  .gal-empty{ margin:16px 0 4px; font-family:var(--sans); font-size:12.5px; color:#7d899d; }
   .gal-row{ display:flex; gap:12px; padding:13px 0; border-top:1px solid rgba(150,170,200,.08); }
   .gal-tag{
     flex:0 0 76px; font-family:var(--sans); font-size:11px;
@@ -396,6 +461,24 @@
     #story{ scroll-behavior:auto; }
     .clue-entry, .ending-card, .start-inner{ animation:none; }
   }
+
+  .sw-update{
+    position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom));
+    transform:translateX(-50%); z-index:120;
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px 9px 16px; border-radius:999px;
+    border:1px solid rgba(217,160,102,.4);
+    background:rgba(10,15,24,.96); color:#e6dccb;
+    font-family:var(--sans); font-size:12px; letter-spacing:.03em;
+    box-shadow:0 12px 40px rgba(0,0,0,.55); max-width:calc(100vw - 28px);
+  }
+  .sw-update[hidden]{ display:none; }
+  .sw-update button{ appearance:none; cursor:pointer; border:0; border-radius:999px; font:inherit; }
+  #swUpdateBtn{
+    padding:6px 12px; border:1px solid rgba(217,160,102,.35);
+    background:rgba(217,160,102,.16); color:#f0d9b8;
+  }
+  .sw-update .sw-dismiss{ padding:4px 6px; background:transparent; color:#8d97a8; font-size:16px; line-height:1; }
 </style>
 </head>
 <body class="intro">
@@ -412,6 +495,7 @@
       <span class="sep">·</span>
       <button id="statGalleryBtn" class="stat-link" type="button" title="查看结局册">结局 <b id="endCount">0</b>/9</button>
     </div>
+    <button id="settingsBtn" class="icon-btn" type="button" aria-label="阅读设置" title="阅读设置" aria-haspopup="dialog">Aa</button>
     <button id="restartBtn" type="button">重新开始</button>
   </header>
   <div id="clueBar" class="clue-bar" role="button" tabindex="0" title="查看线索" aria-haspopup="dialog" hidden></div>
@@ -429,7 +513,10 @@
     <button id="startBtn" class="start-btn" type="button">开始故事</button>
     <button id="continueBtn" class="link-btn" type="button" hidden>继续上次进度</button>
     <p class="meta">约 15 分钟 · 9 个结局 · 进度自动保存</p>
-    <button id="startGalleryBtn" class="link-btn" type="button">查看结局册</button>
+    <div class="start-links">
+      <button id="startGalleryBtn" class="link-btn" type="button">查看结局册</button>
+      <button id="startSettingsBtn" class="link-btn" type="button">阅读设置</button>
+    </div>
   </div>
 </div>
 
@@ -440,6 +527,16 @@
       <button id="galleryClose" class="modal-close" type="button">关闭</button>
     </div>
     <p id="galleryCount" class="modal-sub"></p>
+    <div id="epilogueCard" class="epilogue-card" hidden>
+      <p class="epilogue-kicker">全部结局 · 雨停之后</p>
+      <p>天快亮的时候，雨终于小了。你站在门口，想起今晚每一个可能的分岔：有的门开了，有的门一直关着。楼道里没有人，只有雨水顺着台阶往下流。</p>
+      <p>你看完了这个夜晚的每一种可能，也记住了它。</p>
+    </div>
+    <div id="galleryFilters" class="gallery-filters" role="group" aria-label="筛选结局">
+      <button type="button" data-filter="all">全部</button>
+      <button type="button" data-filter="unlocked">已解锁</button>
+      <button type="button" data-filter="locked">未解锁</button>
+    </div>
     <div id="galleryList" class="gallery-list"></div>
   </div>
 </div>
@@ -453,6 +550,28 @@
     <p id="clueCount" class="modal-sub"></p>
     <div id="clueList" class="clue-list"></div>
   </div>
+</div>
+
+<div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="阅读设置">
+  <div class="modal-panel settings-panel">
+    <div class="modal-head">
+      <h2>阅读设置</h2>
+      <button id="settingsClose" class="modal-close" type="button">关闭</button>
+    </div>
+    <p class="modal-sub">文字速度只影响正文动画，不影响剧情。</p>
+    <div class="speed-options" role="group" aria-label="文字速度">
+      <button type="button" data-speed="normal">正常</button>
+      <button type="button" data-speed="fast">快速</button>
+      <button type="button" data-speed="instant">立即显示</button>
+    </div>
+    <p class="settings-note">轻点正文可以跳过当前段动画。设置会自动保存。</p>
+  </div>
+</div>
+
+<div id="swUpdate" class="sw-update" hidden role="status" aria-live="polite">
+  <span>有新版本可用</span>
+  <button type="button" id="swUpdateBtn">刷新</button>
+  <button type="button" id="swUpdateClose" class="sw-dismiss" aria-label="关闭更新提示">×</button>
 </div>
 
 <script>
@@ -480,10 +599,24 @@ const clueModal = $('clueModal');
 const clueList = $('clueList');
 const clueCount = $('clueCount');
 const clueClose = $('clueClose');
+const settingsBtn = $('settingsBtn');
+const settingsModal = $('settingsModal');
+const settingsClose = $('settingsClose');
+const startSettingsBtn = $('startSettingsBtn');
+const galleryFilters = $('galleryFilters');
+const epilogueCard = $('epilogueCard');
 
 const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SAVE_KEY = 'rain-knock-endings-v1';
 const RESUME_KEY = 'rain-knock-resume-v1';
+const SPEED_KEY = 'rain-knock-speed-v1';
+const SEEN_CLUES_KEY = 'rain-knock-clues-seen-v1';
+const SPEED_VALUES = ['normal', 'fast', 'instant'];
+let textSpeed = 'normal';
+try {
+  const savedSpeed = localStorage.getItem(SPEED_KEY);
+  if (SPEED_VALUES.includes(savedSpeed)) textSpeed = savedSpeed;
+} catch (e) {}
 
 /* ---------- 雨（独立雨滴） ---------- */
 const rainCanvas = $('rain');
@@ -838,10 +971,27 @@ const NODES = {
 let clues = new Set();
 let consumed = new Set();
 let unlocked = loadUnlocked();
+let seenClues = loadSeenClues();
 let typingToken = 0;
 let skipAll = false;
 let activeFinish = null;
 let confirmTimer = null;
+let galleryFilter = 'all';
+
+function loadSeenClues(){
+  try {
+    const raw = localStorage.getItem(SEEN_CLUES_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(arr) ? arr.filter(id => CLUES[id]) : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+function saveSeenClues(){
+  try {
+    localStorage.setItem(SEEN_CLUES_KEY, JSON.stringify(Array.from(seenClues)));
+  } catch (e) {}
+}
 
 /* ---------- 存档 ---------- */
 function loadUnlocked(){
@@ -900,12 +1050,15 @@ function refreshContinueBtn(){
 function updateStats(){
   clueStat.textContent = '线索 ' + clues.size;
   endCount.textContent = unlocked.size;
+  const hasNew = Array.from(clues).some(id => !seenClues.has(id));
+  clueStat.classList.toggle('has-new', hasNew);
+  clueBar.classList.toggle('has-new', hasNew);
   clueBar.innerHTML = '';
   clueBar.hidden = clues.size === 0;
   for (const id of Object.keys(CLUES)){
     if (!clues.has(id)) continue;
     const chip = document.createElement('span');
-    chip.className = 'clue-chip';
+    chip.className = 'clue-chip' + (!seenClues.has(id) ? ' new' : '');
     chip.textContent = CLUES[id];
     clueBar.appendChild(chip);
   }
@@ -923,7 +1076,7 @@ function typeParagraph(text, token){
     p.className = 'para';
     story.appendChild(p);
 
-    if (RM || skipAll){
+    if (RM || skipAll || textSpeed === 'instant'){
       p.textContent = text;
       scrollIfNear(false);
       resolve();
@@ -932,6 +1085,9 @@ function typeParagraph(text, token){
 
     let i = 0;
     let done = false;
+    const fast = textSpeed === 'fast';
+    const step = fast ? 4 : 2;
+    const delay = fast ? 8 : 18;
     const finish = () => {
       if (done) return;
       done = true;
@@ -948,11 +1104,15 @@ function typeParagraph(text, token){
         resolve();
         return;
       }
-      i += 2;
+      if (textSpeed === 'instant'){
+        finish();
+        return;
+      }
+      i += step;
       p.textContent = text.slice(0, i);
       scrollIfNear(false);
       if (i >= text.length) finish();
-    }, 18);
+    }, delay);
     activeFinish = finish;
   });
 }
@@ -1126,8 +1286,27 @@ function showEnding(id){
 /* ---------- 结局册 ---------- */
 function renderGallery(){
   galleryList.innerHTML = '';
-  galleryCount.textContent = '已收集 ' + unlocked.size + ' / 9 个结局';
-  ENDING_ORDER.forEach(id => {
+  const complete = unlocked.size >= ENDING_ORDER.length;
+  galleryCount.textContent = '已收集 ' + unlocked.size + ' / 9 个结局' + (complete ? ' · 全部收集' : '');
+  epilogueCard.hidden = !complete;
+  galleryFilters.querySelectorAll('button').forEach(btn => {
+    const active = btn.dataset.filter === galleryFilter;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const ids = ENDING_ORDER.filter(id =>
+    galleryFilter === 'all' || (unlocked.has(id) === (galleryFilter === 'unlocked'))
+  );
+  if (!ids.length){
+    const empty = document.createElement('p');
+    empty.className = 'gal-empty';
+    empty.textContent = galleryFilter === 'unlocked'
+      ? '还没有已解锁的结局。'
+      : '所有结局都已解锁。';
+    galleryList.appendChild(empty);
+    return;
+  }
+  ids.forEach(id => {
     const meta = ENDINGS[id];
     const has = unlocked.has(id);
     const row = document.createElement('div');
@@ -1150,14 +1329,21 @@ function renderGallery(){
     galleryList.appendChild(row);
   });
 }
+let galleryReturnFocus = null;
 function openGallery(){
+  galleryReturnFocus = document.activeElement;
   closeClues();
+  closeSettings();
   renderGallery();
   galleryModal.classList.remove('hidden');
   galleryClose.focus();
 }
 function closeGallery(){
+  if (galleryModal.classList.contains('hidden')) return;
   galleryModal.classList.add('hidden');
+  const el = galleryReturnFocus;
+  galleryReturnFocus = null;
+  if (el && el.focus) el.focus();
 }
 let clueReturnFocus = null;
 function renderClues(){
@@ -1194,8 +1380,12 @@ function renderClues(){
 }
 function openClues(){
   clueReturnFocus = document.activeElement;
+  for (const id of clues) seenClues.add(id);
+  saveSeenClues();
+  updateStats();
   renderClues();
   closeGallery();
+  closeSettings();
   clueModal.classList.remove('hidden');
   clueClose.focus();
 }
@@ -1206,11 +1396,62 @@ function closeClues(){
   clueReturnFocus = null;
   if (el && el.focus) el.focus();
 }
+let settingsReturnFocus = null;
+function renderSpeedOptions(){
+  document.querySelectorAll('.speed-options [data-speed]').forEach(btn => {
+    const active = btn.dataset.speed === textSpeed;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
+function setTextSpeed(speed){
+  if (!SPEED_VALUES.includes(speed)) return;
+  textSpeed = speed;
+  try { localStorage.setItem(SPEED_KEY, speed); } catch (e) {}
+  renderSpeedOptions();
+}
+function openSettings(){
+  settingsReturnFocus = document.activeElement;
+  closeClues();
+  closeGallery();
+  renderSpeedOptions();
+  settingsModal.classList.remove('hidden');
+  settingsClose.focus();
+}
+function closeSettings(){
+  if (settingsModal.classList.contains('hidden')) return;
+  settingsModal.classList.add('hidden');
+  const el = settingsReturnFocus;
+  settingsReturnFocus = null;
+  if (el && el.focus) el.focus();
+}
+function trapModalFocus(e, modal){
+  if (e.key !== 'Tab') return;
+  const items = Array.from(modal.querySelectorAll(
+    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+  )).filter(el => !el.disabled && el.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first){
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last){
+    e.preventDefault();
+    first.focus();
+  }
+}
 startGalleryBtn.addEventListener('click', openGallery);
 statGalleryBtn.addEventListener('click', openGallery);
 galleryClose.addEventListener('click', closeGallery);
 galleryModal.addEventListener('click', (e) => {
   if (e.target === galleryModal) closeGallery();
+});
+galleryFilters.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    galleryFilter = btn.dataset.filter;
+    renderGallery();
+  });
 });
 clueStat.addEventListener('click', openClues);
 clueBar.addEventListener('click', () => { clueBar.focus(); openClues(); });
@@ -1224,9 +1465,22 @@ clueClose.addEventListener('click', closeClues);
 clueModal.addEventListener('click', (e) => {
   if (e.target === clueModal) closeClues();
 });
+settingsBtn.addEventListener('click', openSettings);
+startSettingsBtn.addEventListener('click', openSettings);
+settingsClose.addEventListener('click', closeSettings);
+settingsModal.addEventListener('click', (e) => {
+  if (e.target === settingsModal) closeSettings();
+});
+document.querySelectorAll('.speed-options [data-speed]').forEach(btn => {
+  btn.addEventListener('click', () => setTextSpeed(btn.dataset.speed));
+});
+[galleryModal, clueModal, settingsModal].forEach(modal => {
+  modal.addEventListener('keydown', (e) => trapModalFocus(e, modal));
+});
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!clueModal.classList.contains('hidden')) closeClues();
+  if (!settingsModal.classList.contains('hidden')) closeSettings();
+  else if (!clueModal.classList.contains('hidden')) closeClues();
   else if (!galleryModal.classList.contains('hidden')) closeGallery();
 });
 
@@ -1336,11 +1590,28 @@ refreshContinueBtn();
 })();
 </script>
 <script>
-if ('serviceWorker' in navigator) {
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var box = document.getElementById('swUpdate');
+  var refresh = document.getElementById('swUpdateBtn');
+  var close = document.getElementById('swUpdateClose');
+  if (!box) return;
+  function show(){ box.hidden = false; }
+  if (refresh) refresh.addEventListener('click', function(){ location.reload(); });
+  if (close) close.addEventListener('click', function(){ box.hidden = true; });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      if (reg.waiting && navigator.serviceWorker.controller) show();
+      reg.addEventListener('updatefound', function () {
+        var worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', function () {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) show();
+        });
+      });
+    }).catch(function () {});
   });
-}
+})();
 </script>
 </body>
 </html>

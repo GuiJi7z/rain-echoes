@@ -16,14 +16,16 @@
 <meta property="og:title" content="回溯 · Time Rewind" />
 <meta property="og:description" content="6 关主线 + 1 关挑战时间回溯平台跳跃：按 R 回到 5 秒前，用过去的自己解开现在的机关。" />
 <meta property="og:url" content="https://at7th.bot.cd/time-rewind" />
-<meta property="og:image" content="https://at7th.bot.cd/screenshots/rewind.png" />
-<meta property="og:image:width" content="1280" />
-<meta property="og:image:height" content="720" />
+<meta property="og:image" content="https://at7th.bot.cd/screenshots/share-rewind.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="回溯：用过去的自己，解开现在的机关" />
 <meta property="og:locale" content="zh_CN" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="回溯 · Time Rewind" />
 <meta name="twitter:description" content="6 关主线 + 1 关挑战时间回溯平台跳跃：按 R 回到 5 秒前，用过去的自己解开现在的机关。" />
-<meta name="twitter:image" content="https://at7th.bot.cd/screenshots/rewind.png" />
+<meta name="twitter:image" content="https://at7th.bot.cd/screenshots/share-rewind.png" />
+<meta name="twitter:image:alt" content="回溯：用过去的自己，解开现在的机关" />
 <title>回溯 · Time Rewind</title>
 <style>
   :root{ --ink:#e8edf7; --dim:#8b97b3; color-scheme:dark; }
@@ -80,6 +82,8 @@
   }
   .touch-left{ left:14px; }
   .touch-right{ right:14px; }
+  body.left-handed .touch-left{ left:auto; right:14px; }
+  body.left-handed .touch-right{ right:auto; left:14px; }
   .touch-btn{
     pointer-events:auto; touch-action:none;
     user-select:none; -webkit-user-select:none;
@@ -127,6 +131,7 @@
   }
   .pause-actions button:hover{ border-color:rgba(120,190,255,.6); background:rgba(40,70,120,.6); color:#eef6ff; }
   #pauseBackBtn{ color:#e0b477; }
+  #pauseSwapBtn{ grid-column:1 / -1; }
 
   /* ---------- 关卡菜单 ---------- */
   .menu{ display:flex; flex-direction:column; align-items:center; gap:12px; margin:2px auto 18px; }
@@ -141,6 +146,8 @@
   .level-btn:disabled{ opacity:.3; cursor:not-allowed; }
   .progress-note{ margin:0; color:#8f9cba; font-size:12px; }
   .challenge-best{ color:#e0b477; }
+  .memory-complete{ color:#ffd166; }
+  .victory-text.memory-epilogue{ color:#ffd166; font-size:13px; line-height:1.9; margin:-10px 0 20px; }
   .link-reset{
     appearance:none; background:none; border:none; cursor:pointer;
     font-family:inherit; font-size:12px; color:#7f8dab;
@@ -213,6 +220,7 @@
   body.compact-ui .hintline{ margin-top:7px; font-size:10px; }
   body.compact-ui .victory-title{ font-size:24px; letter-spacing:.22em; text-indent:.22em; margin-bottom:6px; }
   body.compact-ui .victory-text{ font-size:11px; line-height:1.75; margin-bottom:8px; }
+  body.compact-ui .victory-text.memory-epilogue{ font-size:10.5px; line-height:1.7; margin:-2px 0 8px; }
   body.compact-ui .small-note{ margin:-4px 0 10px; font-size:10px; line-height:1.6; }
   body.compact-ui .win-levels{ margin-top:4px; }
   body.compact-ui .pause-menu{ padding:2%; }
@@ -224,6 +232,25 @@
   @media (prefers-reduced-motion: reduce){
     .panel{ animation:none; }
   }
+
+  .sw-update{
+    position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom));
+    transform:translateX(-50%); z-index:120;
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px 9px 16px; border-radius:999px;
+    border:1px solid rgba(217,160,102,.4);
+    background:rgba(10,15,24,.96); color:#e6dccb;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    font-size:12px; letter-spacing:.03em;
+    box-shadow:0 12px 40px rgba(0,0,0,.55); max-width:calc(100vw - 28px);
+  }
+  .sw-update[hidden]{ display:none; }
+  .sw-update button{ appearance:none; cursor:pointer; border:0; border-radius:999px; font:inherit; }
+  #swUpdateBtn{
+    padding:6px 12px; border:1px solid rgba(217,160,102,.35);
+    background:rgba(217,160,102,.16); color:#f0d9b8;
+  }
+  .sw-update .sw-dismiss{ padding:4px 6px; background:transparent; color:#8d97a8; font-size:16px; line-height:1; }
 </style>
 </head>
 <body>
@@ -258,9 +285,15 @@
         <button type="button" id="pauseLevelsBtn">关卡选择</button>
         <button type="button" id="pauseMuteBtn">静音</button>
         <button type="button" id="pauseBackBtn">返回合集</button>
+        <button type="button" id="pauseSwapBtn">交换触屏按钮</button>
       </div>
     </div>
   </div>
+</div>
+<div id="swUpdate" class="sw-update" hidden role="status" aria-live="polite">
+  <span>有新版本可用</span>
+  <button type="button" id="swUpdateBtn">刷新</button>
+  <button type="button" id="swUpdateClose" class="sw-dismiss" aria-label="关闭更新提示">×</button>
 </div>
 <script>
 (() => {
@@ -287,6 +320,13 @@ ctx.scale(DPR, DPR);
 const overlay = document.getElementById('overlay');
 const TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 const REDUCE_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const LEFT_HAND_KEY = 'rain-echoes-left-hand-v1';
+let leftHanded = false;
+try { leftHanded = localStorage.getItem(LEFT_HAND_KEY) === '1'; } catch(e){}
+document.body.classList.toggle('left-handed', leftHanded);
+const padInput = { left: false, right: false };
+let padPrev = { jump: false, rewind: false, pause: false };
+let padConnected = false;
 const stage = document.getElementById('stage');
 function syncCompactUI(){
   document.body.classList.toggle('compact-ui', stage.clientHeight < 500);
@@ -550,6 +590,44 @@ function toggleMute(){
   muted = !muted;
   showToast(muted ? '已静音 · 按 M 恢复' : '声音已开启');
 }
+function pollGamepad(){
+  padInput.left = false;
+  padInput.right = false;
+  let pads = null;
+  try { pads = navigator.getGamepads ? navigator.getGamepads() : null; } catch(e){}
+  let pad = null;
+  if (pads){
+    for (let i = 0; i < pads.length; i++){
+      if (pads[i] && pads[i].connected){ pad = pads[i]; break; }
+    }
+  }
+  if (!pad){
+    if (padConnected){ padConnected = false; showToast('手柄已断开'); }
+    padPrev = { jump: false, rewind: false, pause: false };
+    return;
+  }
+  if (!padConnected){
+    padConnected = true;
+    showToast('手柄已连接 · A 跳 · X 回溯 · Start 暂停', 4);
+  }
+  const ax = pad.axes && pad.axes.length ? pad.axes[0] : 0;
+  const btn = (i) => !!(pad.buttons && pad.buttons[i] &&
+    (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
+  padInput.left = ax < -0.35 || btn(14);
+  padInput.right = ax > 0.35 || btn(15);
+  const jump = btn(0) || btn(7) || btn(12);
+  const rewind = btn(2) || btn(1);
+  const pause = btn(9);
+  if (state === 'playing'){
+    if (jump && !padPrev.jump) player.jumpBuf = 0.12;
+    if (rewind && !padPrev.rewind) tryRewind();
+  }
+  if (pause && !padPrev.pause){
+    if (state === 'playing') openPause();
+    else if (state === 'paused') closePause();
+  }
+  padPrev = { jump, rewind, pause };
+}
 
 /* ---------- 进度存档 ---------- */
 function loadProgress(){
@@ -773,6 +851,13 @@ function setupPauseMenu(){
     toggleMute();
     updatePauseMute();
   });
+  const swap = document.getElementById('pauseSwapBtn');
+  if (swap) swap.addEventListener('click', () => {
+    leftHanded = !leftHanded;
+    document.body.classList.toggle('left-handed', leftHanded);
+    try { localStorage.setItem(LEFT_HAND_KEY, leftHanded ? '1' : '0'); } catch(e){}
+    showToast(leftHanded ? '触屏按钮已交换' : '触屏按钮已恢复');
+  });
   const back = document.getElementById('pauseBackBtn');
   if (back) back.addEventListener('click', () => {
     saveCheckpoint();
@@ -923,8 +1008,8 @@ function updateSweepers(){
 }
 
 function updatePlayer(dt){
-  const left = keys['KeyA'] || keys['ArrowLeft'] || touchInput.left;
-  const right = keys['KeyD'] || keys['ArrowRight'] || touchInput.right;
+  const left = keys['KeyA'] || keys['ArrowLeft'] || touchInput.left || padInput.left;
+  const right = keys['KeyD'] || keys['ArrowRight'] || touchInput.right || padInput.right;
   const dir = (right ? 1 : 0) - (left ? 1 : 0);
   if (dir !== 0) player.face = dir;
   player.vx = dir * MOVE;
@@ -1039,7 +1124,8 @@ function checkHazards(){
       setTimeout(() => tone(1320, 0.12, 'sine', 0.035, 1800), 90);
       spawnBurst(s.x + s.w / 2, s.y + s.h / 2, 22,
         { color: 'rgba(255,209,102,', speed: 140, life: 0.8, grav: -40 });
-      showToast('记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS);
+      showToast('记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS +
+        (shardCollected.size >= TOTAL_SHARDS ? ' · 记忆完整' : ''));
     }
   }
   for (const s of level.spikes){
@@ -1112,6 +1198,7 @@ function winLevel(){
 
 /* ---------- 主循环 ---------- */
 function tick(dt){
+  pollGamepad();
   time += dt;
 
   if (toastT > 0){ toastT -= dt; if (toastT <= 0) toast = null; }
@@ -1722,7 +1809,7 @@ function drawHUD(){
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(180,198,230,.35)';
     ctx.font = '11.5px "Microsoft YaHei",sans-serif';
-    ctx.fillText('A/D 移动 · 空格 跳 · R 回溯 · P 暂停 · M 静音 · T 重来', W - 24, H - 14);
+    ctx.fillText(padConnected ? '手柄 A 跳 · X 回溯 · Start 暂停' : 'A/D 移动 · 空格 跳 · R 回溯 · P 暂停 · M 静音 · T 重来', W - 24, H - 14);
   }
 
   ctx.restore();
@@ -1876,6 +1963,7 @@ function showTitle(){
         '</div>' +
         '<p class="progress-note">已通关 ' + Math.min(unlocked, LEVELS.length) + ' / ' + LEVELS.length +
           ' · 记忆碎片 ' + savedShards.size + ' / ' + TOTAL_SHARDS +
+          (savedShards.size >= TOTAL_SHARDS ? '<span class="memory-complete"> · 记忆完整</span>' : '') +
           (cpLevel != null ? ' · 有未完成进度' : '') +
           (best && best.clears
             ? '<br><span class="challenge-best">挑战最快 ' + formatRunTime(best.bestTime) +
@@ -1976,10 +2064,15 @@ function showWin(){
       (lastChallengeRun.isBest ? ' · 新纪录' : '') +
       (lastChallengeRun.deaths === 0 ? ' · 无死亡徽章' : '') + '</span>'
     : '';
+  const shardsComplete = shardCollected.size >= TOTAL_SHARDS;
+  const memoryEpilogue = shardsComplete
+    ? '<p class="victory-text memory-epilogue">天快亮的时候，你听见记忆深处传来一声轻响——像有什么终于合上了。<br>七枚碎片拼成了一段完整的夜晚。</p>'
+    : '';
   overlay.classList.remove('hidden');
   overlay.innerHTML = '<div class="panel">' +
     '<h1 class="victory-title">' + winTitle + '</h1>' +
     '<p class="victory-text">你终于明白——<br>所谓回溯，不是后悔，<br>而是把<b>过去的自己</b>，借给现在的自己。</p>' +
+    memoryEpilogue +
     '<p class="small-note">记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS + ' · 死亡 ' + deaths + ' 次<br>这一路上，你一共留下了 ' + ghostsSpawned + ' 个过去的自己。' + winExtra + runLine + '</p>' +
     '<button class="cta" id="againBtn">再玩一次</button>' +
     '<button class="link-reset win-levels" id="levelsBtn">关卡选择</button>' +
@@ -2099,6 +2192,8 @@ window.__rewind = {
   get historyCount(){ return history.length; },
   get pressed(){ return pressed.slice(); },
   get challenge(){ return { elapsed: challengeElapsed, streak: deathStreak, record: loadChallengeRecord(), lastRun: lastChallengeRun }; },
+  get leftHanded(){ return leftHanded; },
+  get gamepad(){ return { connected: padConnected, input: { ...padInput } }; },
   keys,
   touchInput,
   step(n){ for (let i = 0; i < (n || 1); i++) tick(STEP); },
@@ -2124,11 +2219,28 @@ window.__rewind = {
 })();
 </script>
 <script>
-if ('serviceWorker' in navigator) {
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var box = document.getElementById('swUpdate');
+  var refresh = document.getElementById('swUpdateBtn');
+  var close = document.getElementById('swUpdateClose');
+  if (!box) return;
+  function show(){ box.hidden = false; }
+  if (refresh) refresh.addEventListener('click', function(){ location.reload(); });
+  if (close) close.addEventListener('click', function(){ box.hidden = true; });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      if (reg.waiting && navigator.serviceWorker.controller) show();
+      reg.addEventListener('updatefound', function () {
+        var worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', function () {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) show();
+        });
+      });
+    }).catch(function () {});
   });
-}
+})();
 </script>
 </body>
 </html>

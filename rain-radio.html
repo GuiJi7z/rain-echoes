@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="icon" href="favicon.ico" sizes="any" />
+<meta name="description" content="雨夜电台：23:47，暴雨。旋转调频，从五段陌生人的声音里拼出今晚发生的事。三个结局。" />
+<meta name="author" content="GuiJi7z" />
+<meta name="theme-color" content="#0b1122" />
+<link rel="canonical" href="https://at7th.bot.cd/rain-radio" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="manifest" href="site.webmanifest" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="雨夜回响 · Rain Echoes" />
+<meta property="og:title" content="雨夜电台 · Night Radio" />
+<meta property="og:description" content="23:47，暴雨。所有频道都在说同一件事。调频叙事，三个结局。" />
+<meta property="og:url" content="https://at7th.bot.cd/rain-radio" />
+<meta property="og:image" content="https://at7th.bot.cd/screenshots/share-rain-radio.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="雨夜电台：把频率调到雨里" />
+<meta property="og:locale" content="zh_CN" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="雨夜电台 · Night Radio" />
+<meta name="twitter:description" content="23:47，暴雨。所有频道都在说同一件事。" />
+<meta name="twitter:image" content="https://at7th.bot.cd/screenshots/share-rain-radio.png" />
+<meta name="twitter:image:alt" content="雨夜电台：把频率调到雨里" />
+<title>雨夜电台 · Night Radio</title>
+<style>
+  :root{
+    --bg:#060911; --ink:#e8eef7; --muted:#8c9aab; --amber:#d9a066; --amber2:#f0c58a;
+    --line:rgba(170,190,220,.14); color-scheme:dark;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ min-height:100%; }
+  body{
+    margin:0; min-height:100svh; color:var(--ink); font-family:var(--sans);
+    background:
+      radial-gradient(900px 600px at 15% 0%, rgba(50,100,160,.16), transparent 65%),
+      radial-gradient(800px 620px at 88% 85%, rgba(180,110,50,.10), transparent 65%),
+      #060911;
+    overflow-x:hidden;
+  }
+  #rain{ position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; opacity:.8; }
+  #app{ position:relative; z-index:1; width:min(900px,100%); margin:0 auto; padding:0 18px 40px; }
+  body.intro #app{ visibility:hidden; }
+  .topbar{
+    display:flex; align-items:center; gap:10px; padding:16px 0 14px;
+    border-bottom:1px solid var(--line);
+  }
+  .back-btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:28px; height:28px; flex:0 0 auto; border-radius:50%;
+    border:1px solid rgba(160,180,210,.2); color:#a8b4c4; text-decoration:none;
+    font-size:16px; line-height:1;
+  }
+  .back-btn:hover{ color:var(--amber2); border-color:rgba(217,160,102,.45); }
+  .brand{ font-family:var(--serif); font-size:17px; letter-spacing:.1em; color:#e9e2d3; white-space:nowrap; }
+  .brand span{ font-family:var(--sans); font-size:9px; letter-spacing:.24em; color:#6e7c90; margin-left:7px; }
+  .stats{ margin-left:auto; display:flex; align-items:center; gap:10px; font-size:11.5px; color:#8d99aa; }
+  .stat-link{
+    appearance:none; background:none; border:none; padding:0; font:inherit; color:inherit;
+    cursor:pointer; border-bottom:1px dashed rgba(217,160,102,.32);
+  }
+  .stat-link:hover{ color:var(--amber2); }
+  .icon-btn{
+    appearance:none; cursor:pointer; width:28px; height:28px; border-radius:50%;
+    border:1px solid rgba(160,180,210,.2); background:transparent; color:#a8b4c4;
+    font-family:var(--sans); font-size:10px; line-height:1;
+  }
+  .icon-btn:hover{ color:var(--amber2); border-color:rgba(217,160,102,.45); }
+  .console{ padding-top:22px; }
+  .radio{
+    border:1px solid rgba(217,160,102,.22); border-radius:20px;
+    background:linear-gradient(160deg, rgba(30,26,22,.55), rgba(10,13,19,.9));
+    box-shadow:0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.025) inset;
+    padding:24px 26px 22px; position:relative; overflow:hidden;
+  }
+  .radio::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.012) 3px 4px);
+  }
+  .radio-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; position:relative; }
+  .radio-head span{ font-size:10px; letter-spacing:.2em; color:#7f8b9b; }
+  #signalState{ color:var(--amber); font-size:10.5px; letter-spacing:.12em; white-space:nowrap; }
+  .freq-row{ display:flex; align-items:baseline; gap:8px; margin:18px 0 8px; position:relative; }
+  #freqDisplay{
+    font-family:var(--serif); font-size:clamp(46px,8vw,66px); line-height:1;
+    color:#f4dfc2; letter-spacing:.02em; text-shadow:0 0 28px rgba(217,160,102,.28);
+    font-variant-numeric:tabular-nums;
+  }
+  .freq-unit{ font-size:12px; color:#7e8a9a; letter-spacing:.12em; }
+  .bars{ margin-left:auto; display:flex; align-items:flex-end; gap:3px; height:24px; }
+  .bars i{ display:block; width:4px; height:6px; border-radius:2px; background:rgba(150,170,190,.22); }
+  .bars i.on{ background:linear-gradient(180deg,#f0c58a,#d9a066); box-shadow:0 0 8px rgba(217,160,102,.35); }
+  .dial-wrap{ position:relative; padding:10px 0 2px; }
+  .dial-ticks{
+    height:20px; margin:0 7px;
+    background:repeating-linear-gradient(90deg, rgba(190,205,220,.25) 0 1px, transparent 1px 10%);
+    mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  }
+  #freqRange{
+    appearance:none; -webkit-appearance:none; width:100%; height:34px;
+    background:transparent; cursor:pointer; display:block; margin:0; position:relative; z-index:2;
+  }
+  #freqRange::-webkit-slider-runnable-track{
+    height:6px; border-radius:3px;
+    background:linear-gradient(90deg, rgba(70,90,110,.5), rgba(217,160,102,.55), rgba(70,90,110,.5));
+  }
+  #freqRange::-moz-range-track{
+    height:6px; border-radius:3px;
+    background:linear-gradient(90deg, rgba(70,90,110,.5), rgba(217,160,102,.55), rgba(70,90,110,.5));
+  }
+  #freqRange::-webkit-slider-thumb{
+    appearance:none; -webkit-appearance:none; width:8px; height:32px; margin-top:-13px;
+    border-radius:3px; background:#f0c58a; border:1px solid #fff3dd;
+    box-shadow:0 0 18px rgba(217,160,102,.7);
+  }
+  #freqRange::-moz-range-thumb{
+    width:8px; height:32px; border-radius:3px; background:#f0c58a;
+    border:1px solid #fff3dd; box-shadow:0 0 18px rgba(217,160,102,.7);
+  }
+  .dial-markers{ position:absolute; left:7px; right:7px; top:40px; height:12px; pointer-events:none; }
+  .dial-markers span{
+    position:absolute; top:0; width:5px; height:5px; margin-left:-2.5px;
+    border-radius:50%; background:rgba(180,195,210,.25);
+  }
+  .dial-markers span.found{ background:var(--amber); box-shadow:0 0 10px rgba(217,160,102,.8); }
+  .dial-markers span.hidden-dot{ display:none; }
+  .dial-labels{ display:flex; justify-content:space-between; margin:2px 6px 0; color:#5e6b7d; font-size:9.5px; letter-spacing:.08em; }
+  .radio-actions{ display:flex; gap:8px; align-items:center; margin:12px 0 14px; }
+  .radio-actions button{
+    appearance:none; cursor:pointer; font-family:var(--sans); font-size:12px;
+    border-radius:999px; padding:7px 14px; color:#e5d3b7;
+    border:1px solid rgba(217,160,102,.32); background:rgba(217,160,102,.08);
+  }
+  .radio-actions button:hover{ background:rgba(217,160,102,.15); border-color:rgba(217,160,102,.55); }
+  #scanBtn[disabled]{ opacity:.45; cursor:not-allowed; }
+  .scan-note{ margin-left:auto; font-size:10.5px; color:#667386; }
+  .wave{ display:block; width:100%; height:64px; margin:0 0 14px; border-radius:8px; background:rgba(5,8,13,.45); }
+  .station-head{ display:flex; align-items:baseline; gap:10px; border-top:1px solid rgba(150,170,200,.1); padding-top:14px; }
+  #stationTag{ font-size:10px; letter-spacing:.2em; color:var(--amber); white-space:nowrap; }
+  #stationName{ margin:0; font-family:var(--serif); font-size:20px; letter-spacing:.05em; color:#f0e3cc; font-weight:600; }
+  .transcript{
+    margin:12px 0 0; padding:0 0 0 14px; border-left:2px solid rgba(217,160,102,.35);
+    max-height:290px; overflow-y:auto; scrollbar-width:thin;
+    scrollbar-color:rgba(217,160,102,.25) transparent;
+  }
+  .transcript::-webkit-scrollbar{ width:6px; }
+  .transcript::-webkit-scrollbar-thumb{ background:rgba(217,160,102,.22); border-radius:3px; }
+  .transcript p{ margin:0 0 12px; color:#c3c9d4; font-size:14px; line-height:1.95; }
+  .transcript p:last-child{ margin-bottom:0; }
+  .transcript .whisper{ color:#e0c9a6; }
+  .system-note{ color:#8d97a8; font-size:12.5px; line-height:1.8; }
+  .final-choices{ display:grid; gap:8px; margin:16px 0 0; }
+  .final-choices button{
+    appearance:none; cursor:pointer; text-align:left; font-family:var(--sans);
+    border:1px solid rgba(217,160,102,.3); background:rgba(217,160,102,.05);
+    color:#e6d8c4; padding:11px 14px; border-radius:9px; font-size:13.5px;
+  }
+  .final-choices button:hover{ background:rgba(217,160,102,.12); border-color:rgba(217,160,102,.55); }
+  .station-list{ display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
+  .station-list button{
+    appearance:none; cursor:pointer; font-family:var(--sans); font-size:10.5px;
+    border:1px solid rgba(150,170,200,.18); background:rgba(255,255,255,.02);
+    color:#8b97a7; padding:4px 9px; border-radius:999px;
+  }
+  .station-list button.found{ color:#d9b98c; border-color:rgba(217,160,102,.35); }
+  .station-list button:hover{ border-color:rgba(217,160,102,.45); }
+  .station-list button.locked{ opacity:.55; }
+  .hintline{ margin:14px 0 0; color:#5f6b7d; font-size:10.5px; letter-spacing:.04em; }
+
+  /* 标题 / 结局 */
+  .screen{
+    position:fixed; inset:0; z-index:40; display:flex; align-items:center; justify-content:center;
+    padding:28px 20px; overflow-y:auto;
+    background:rgba(4,7,13,.88); backdrop-filter:blur(2px);
+  }
+  .screen.hidden{ display:none; }
+  .start-inner{ width:min(560px,100%); text-align:center; margin:auto; }
+  .kicker{ margin:0 0 18px; font-size:10.5px; letter-spacing:.4em; color:var(--amber); }
+  .start-inner h1{
+    margin:0 0 16px; font-family:var(--serif); font-size:clamp(42px,9vw,68px);
+    letter-spacing:.12em; text-indent:.12em; color:#efe6d4; font-weight:700;
+    text-shadow:0 0 70px rgba(217,160,102,.26);
+  }
+  .lede{ margin:0 0 14px; color:#b9c0cd; font-size:15.5px; line-height:2; }
+  .start-tip{ margin:0 auto 26px; max-width:430px; color:#7f8c9d; font-size:12px; line-height:1.9; }
+  .start-btn{
+    appearance:none; cursor:pointer; font-family:var(--sans); font-size:14px;
+    color:#120d08; font-weight:700; letter-spacing:.18em; text-indent:.18em;
+    padding:12px 38px; border-radius:999px; border:none;
+    background:linear-gradient(180deg,#f5dcc0,#d9a066 60%,#b97838);
+    box-shadow:0 12px 32px rgba(190,120,50,.28);
+  }
+  .link-btn{
+    appearance:none; background:transparent; border:none; cursor:pointer;
+    font-family:var(--sans); font-size:12.5px; letter-spacing:.06em;
+    color:#b08a5c; padding:6px 2px; border-bottom:1px dashed rgba(217,160,102,.3);
+  }
+  .link-btn:hover{ color:#e6c193; border-color:rgba(217,160,102,.65); }
+  .start-links{ display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .start-links .link-btn{ margin-top:0; }
+  .start-meta{ margin:18px 0 0; color:#6d7a8d; font-size:11px; letter-spacing:.05em; }
+  .screen-back{ position:absolute; top:18px; left:18px; color:#9aa5b8; text-decoration:none; font-size:12px; }
+  .screen-back:hover{ color:var(--amber2); }
+
+  .ending-card{
+    width:min(560px,100%); text-align:center; margin:auto;
+    border:1px solid rgba(217,160,102,.35); border-radius:18px;
+    background:linear-gradient(180deg, rgba(217,160,102,.06), rgba(8,11,17,.95));
+    padding:34px 26px 26px;
+  }
+  .ending-kicker{ margin:0; color:var(--amber); font-size:10.5px; letter-spacing:.3em; }
+  .ending-title{ margin:14px 0 12px; font-family:var(--serif); font-size:34px; letter-spacing:.12em; color:#f3e4cc; }
+  .ending-line{ margin:0 0 20px; color:#a9b0b8; font-size:14px; line-height:1.95; }
+  .ending-note{ margin:0 0 18px; color:#728094; font-size:11.5px; }
+  .ending-actions{ display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .ending-actions .start-btn{ padding:10px 28px; font-size:13px; }
+
+  /* 结局册 */
+  .modal{ position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(3,5,9,.9); }
+  .modal.hidden{ display:none; }
+  .modal-panel{
+    width:100%; max-width:520px; max-height:82vh; overflow-y:auto;
+    border:1px solid rgba(217,160,102,.28); border-radius:16px;
+    background:linear-gradient(180deg,#0d121c,#080b12); padding:22px;
+    box-shadow:0 30px 80px rgba(0,0,0,.65);
+    scrollbar-width:thin; scrollbar-color:rgba(217,160,102,.32) transparent;
+  }
+  .modal-panel::-webkit-scrollbar{ width:6px; }
+  .modal-panel::-webkit-scrollbar-thumb{ background:rgba(217,160,102,.28); border-radius:3px; }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .modal-head h2{ margin:0; font-family:var(--serif); font-size:23px; letter-spacing:.14em; color:#f0e3cc; }
+  .modal-close{
+    appearance:none; cursor:pointer; font-family:var(--sans); font-size:12px;
+    color:#9aa5b8; background:transparent; border:1px solid var(--line);
+    border-radius:8px; padding:6px 12px;
+  }
+  .modal-close:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); }
+  .modal-sub{ margin:8px 0 16px; font-size:12px; color:#7d899d; }
+  .gal-row{ display:flex; gap:12px; padding:13px 0; border-top:1px solid rgba(150,170,200,.08); }
+  .gal-tag{ flex:0 0 76px; font-size:11px; letter-spacing:.08em; color:#d9a066; padding-top:2px; }
+  .gal-title{ font-size:15px; color:#e6dccb; }
+  .gal-line{ margin:4px 0 0; font-size:12px; line-height:1.7; color:#7f8b9e; }
+  .gal-row.locked .gal-tag{ color:#546074; }
+  .gal-row.locked .gal-title{ color:#5f6a7c; }
+
+  .sw-update{
+    position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom));
+    transform:translateX(-50%); z-index:120; display:flex; align-items:center; gap:10px;
+    padding:9px 10px 9px 16px; border-radius:999px; border:1px solid rgba(217,160,102,.4);
+    background:rgba(10,15,24,.96); color:#e6dccb; font-family:var(--sans); font-size:12px;
+    box-shadow:0 12px 40px rgba(0,0,0,.55); max-width:calc(100vw - 28px);
+  }
+  .sw-update[hidden]{ display:none; }
+  .sw-update button{ appearance:none; cursor:pointer; border:0; border-radius:999px; font:inherit; }
+  #swUpdateBtn{ padding:6px 12px; border:1px solid rgba(217,160,102,.35); background:rgba(217,160,102,.16); color:#f0d9b8; }
+  .sw-update .sw-dismiss{ padding:4px 6px; background:transparent; color:#8d97a8; font-size:16px; line-height:1; }
+
+  @media (max-width:560px){
+    #app{ padding:0 12px 30px; }
+    .brand span{ display:none; }
+    .brand{ font-size:16px; }
+    .topbar{ gap:8px; padding:13px 0 11px; }
+    .radio{ padding:18px 15px 16px; border-radius:16px; }
+    .freq-row{ margin-top:14px; }
+    .transcript{ max-height:34vh; }
+    .hintline{ font-size:9.5px; }
+    .station-head{ gap:8px; }
+    #stationName{ font-size:18px; }
+    .screen{ padding:20px 14px; }
+    .ending-card{ padding:28px 18px 20px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    #rain{ display:none; }
+  }
+</style>
+</head>
+<body class="intro">
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div id="app">
+  <header class="topbar">
+    <a class="back-btn" href="index.html" aria-label="返回合集" title="返回合集">←</a>
+    <div class="brand">雨夜电台 <span>NIGHT RADIO</span></div>
+    <div class="stats">
+      <button id="endingsBtn" class="stat-link" type="button" title="查看结局册">结局 <b id="endCount">0</b>/3</button>
+      <button id="muteBtn" class="icon-btn" type="button" aria-label="静音" title="静音">M</button>
+    </div>
+  </header>
+
+  <main class="console">
+    <section class="radio" aria-label="无线电调频台">
+      <div class="radio-head">
+        <span>RAIN RADIO · 23:47</span>
+        <span id="signalState">调谐中</span>
+      </div>
+      <div class="freq-row">
+        <span id="freqDisplay">88.0</span>
+        <span class="freq-unit">MHz</span>
+        <div class="bars" id="signalBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="dial-wrap">
+        <div class="dial-ticks"></div>
+        <input id="freqRange" type="range" min="88" max="108" step="0.1" value="88" aria-label="无线调频" />
+        <div class="dial-markers" id="dialMarkers"></div>
+        <div class="dial-labels"><span>88</span><span>93</span><span>98</span><span>103</span><span>108</span></div>
+      </div>
+      <div class="radio-actions">
+        <button id="scanBtn" type="button">自动扫描</button>
+        <span class="scan-note" id="scanNote">拖动旋钮，寻找声音</span>
+      </div>
+      <canvas id="wave" class="wave" width="800" height="64" aria-hidden="true"></canvas>
+      <div class="station-head">
+        <span id="stationTag">未锁定</span>
+        <h1 id="stationName">雨声</h1>
+      </div>
+      <div id="transcript" class="transcript">
+        <p class="system-note">只有雨声。把频率再调一点。</p>
+      </div>
+      <div id="finalChoices" class="final-choices"></div>
+      <div id="stationList" class="station-list" aria-label="信号记录"></div>
+      <p class="hintline">拖动调频 · ← / → 微调 · 找到 5 段声音后，最后一段会出现</p>
+    </section>
+  </main>
+</div>
+
+<div id="titleScreen" class="screen">
+  <a class="screen-back" href="index.html">← 返回合集</a>
+  <div class="start-inner">
+    <p class="kicker">一个雨夜短篇 · 调频叙事</p>
+    <h1>雨夜电台</h1>
+    <p class="lede">23:47，暴雨。<br>所有频道都在说同一件事。</p>
+    <p class="start-tip">旋转调频，找到五段陌生人的声音。<br>把它们拼起来，然后决定最后一句话该说什么。</p>
+    <button id="startBtn" class="start-btn" type="button">开始值班</button>
+    <button id="continueBtn" class="link-btn" type="button" hidden>继续上次进度</button>
+    <div class="start-links">
+      <button id="titleGalleryBtn" class="link-btn" type="button">查看结局册</button>
+    </div>
+    <p class="start-meta">约 15 分钟 · 结局 <b id="titleEndCount">0</b>/3 · 进度自动保存</p>
+  </div>
+</div>
+
+<div id="galleryModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="结局册">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h2>结局册</h2>
+      <button id="galleryClose" class="modal-close" type="button">关闭</button>
+    </div>
+    <p id="galleryCount" class="modal-sub"></p>
+    <div id="galleryList"></div>
+  </div>
+</div>
+
+<div id="endingScreen" class="screen hidden">
+  <div class="ending-card">
+    <p id="endingKicker" class="ending-kicker"></p>
+    <h1 id="endingTitle" class="ending-title"></h1>
+    <p id="endingLine" class="ending-line"></p>
+    <p id="endingNote" class="ending-note"></p>
+    <div class="ending-actions">
+      <button id="againBtn" class="start-btn" type="button">再值一班</button>
+      <button id="endingGalleryBtn" class="link-btn" type="button">查看结局册</button>
+      <a class="link-btn" href="index.html" style="text-decoration:none">返回合集</a>
+    </div>
+  </div>
+</div>
+
+<div id="swUpdate" class="sw-update" hidden role="status" aria-live="polite">
+  <span>有新版本可用</span>
+  <button type="button" id="swUpdateBtn">刷新</button>
+  <button type="button" id="swUpdateClose" class="sw-dismiss" aria-label="关闭更新提示">×</button>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const STATIONS = [
+  {
+    id: 's1', freq: 88.7, tag: '出租车调度', name: 'FM 88.7 · 夜班出租',
+    text: [
+      '司机老周的声音混着雨刷，一下一下，像有人在敲铁皮。',
+      '“刚在旧码头放下一个女的。没打伞，穿深色外套，问我今晚还有没有船回来。”',
+      '“我说这种天哪还有船。她笑了一下，说‘他说会回来’。”',
+      '“后视镜里，她一直站在防波堤上。”'
+    ]
+  },
+  {
+    id: 's2', freq: 92.1, tag: '应急广播', name: 'FM 92.1 · 社区应急',
+    text: [
+      '“受暴雨影响，‘白鹭号’渔船于 22:40 失去联系。船上共三人。请沿海军民留意海面灯光……”',
+      '广播忽然顿了一下，像有人在导播间里打了个手势。',
+      '“重复，白鹭号，船号 071，最后出现在旧防波堤外侧。”'
+    ]
+  },
+  {
+    id: 's3', freq: 96.5, tag: '玩具对讲机', name: 'FM 96.5 · 儿童频道',
+    text: [
+      '一个小女孩的声音，夹在电流里，忽远忽近。',
+      '“妈妈，我在灯塔下面。雨太大了，我看不见船。”',
+      '“我把手电筒打开了。你说爸爸会从这边回来吗？”',
+      '“广播里说，让灯塔亮起来……可是开关好高。”'
+    ]
+  },
+  {
+    id: 's4', freq: 101.3, tag: '深夜节目', name: 'FM 101.3 · 深夜来信',
+    text: [
+      '主持人的声音很轻，像怕吵醒谁。',
+      '“这位听众，你还在线上吗？”',
+      '女人：“我在码头。他说今晚是最后一班船。”',
+      '“如果他不回来呢？”',
+      '“那我就把电话留在这里。他听得见的。”',
+      '背景里，有一下没一下的敲门声。'
+    ]
+  },
+  {
+    id: 's5', freq: 104.2, tag: '海岸救援', name: 'FM 104.2 · 海岸站',
+    text: [
+      '“灯塔没有亮。我们缺一个方位。”',
+      '“能听见的船只，请报告坐标。重复，白鹭号，听到请回答。”',
+      '“海面能见度不到两百米。我们只剩最后一艘救援艇。”'
+    ]
+  },
+  {
+    id: 's6', freq: 108.0, tag: '白鹭号', name: 'FM 108.0 · 未知信号', hidden: true,
+    text: [
+      '先是一段很长的电流。',
+      '然后，一个男人的声音，像从水底传来：',
+      '“如果有人听见……我们在旧防波堤外侧。发动机停了。”',
+      '“灯塔……看不见。”',
+      '“告诉小满，爸爸在回来的路上。”',
+      '信号断了。'
+    ]
+  }
+];
+const VISIBLE_STATIONS = STATIONS.filter(s => !s.hidden);
+const ENDINGS = {
+  e1: { title: '灯亮了', tag: '救援结局', line: '有些人回家，是因为有人替他们留了一盏灯。', hint: '把坐标交给海岸站。' },
+  e2: { title: '最后一班船', tag: '余味结局', line: '她等的那班船，最终停在了声音里。', hint: '把频道留给码头上的女人。' },
+  e3: { title: '回声', tag: '隐藏结局', line: '海面没有回答，但声音一直没有停。', hint: '循环播放孩子的声音。' }
+};
+const ENDING_ORDER = ['e1', 'e2', 'e3'];
+const SAVE_KEY = 'rain-radio-save-v1';
+const ENDING_KEY = 'rain-radio-endings-v1';
+
+const $ = id => document.getElementById(id);
+const freqRange = $('freqRange');
+const freqDisplay = $('freqDisplay');
+const signalState = $('signalState');
+const signalBars = $('signalBars');
+const dialMarkers = $('dialMarkers');
+const scanBtn = $('scanBtn');
+const scanNote = $('scanNote');
+const muteBtn = $('muteBtn');
+const stationTag = $('stationTag');
+const stationName = $('stationName');
+const transcript = $('transcript');
+const finalChoices = $('finalChoices');
+const stationList = $('stationList');
+const titleScreen = $('titleScreen');
+const endingScreen = $('endingScreen');
+const galleryModal = $('galleryModal');
+const galleryList = $('galleryList');
+const galleryCount = $('galleryCount');
+const endCount = $('endCount');
+
+let freq = 88.0;
+let discovered = new Set();
+let endings = new Set();
+let currentStation = null;
+let mode = 'title';
+let muted = false;
+let lockTimer = null;
+let scanTimer = null;
+let scanning = false;
+let audio = null;
+let noise = null, noiseGain = null;
+let waveRaf = 0;
+
+/* ---------- 存档 ---------- */
+function loadEndings(){
+  try {
+    const arr = JSON.parse(localStorage.getItem(ENDING_KEY) || '[]');
+    return new Set(Array.isArray(arr) ? arr.filter(id => ENDINGS[id]) : []);
+  } catch(e){ return new Set(); }
+}
+function saveEndings(){
+  try { localStorage.setItem(ENDING_KEY, JSON.stringify(Array.from(endings))); } catch(e){}
+}
+function loadProgress(){
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (!d || typeof d !== 'object') return null;
+    const list = Array.isArray(d.discovered) ? d.discovered.filter(id => STATIONS.some(s => s.id === id && !s.hidden)) : [];
+    if (!list.length) return null;
+    return { discovered: new Set(list), freq: Number.isFinite(+d.freq) ? Math.max(88, Math.min(108, +d.freq)) : 88, station: d.station || null };
+  } catch(e){ return null; }
+}
+function saveProgress(){
+  if (mode !== 'playing') return;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      discovered: Array.from(discovered),
+      freq,
+      station: currentStation ? currentStation.id : null
+    }));
+  } catch(e){}
+}
+function clearProgress(){
+  try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+}
+function hasSave(){
+  const p = loadProgress();
+  return !!p && p.discovered.size > 0;
+}
+
+/* ---------- 雨 / 声波 ---------- */
+const rainCanvas = $('rain');
+const rctx = rainCanvas.getContext('2d');
+let rainDrops = [], rainW = 0, rainH = 0, rainLast = 0;
+const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resizeRain(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  rainW = window.innerWidth; rainH = window.innerHeight;
+  rainCanvas.width = rainW * dpr; rainCanvas.height = rainH * dpr;
+  rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  rainDrops = Array.from({ length: Math.max(40, Math.floor(rainW / 14)) }, () => ({
+    x: Math.random() * rainW, y: Math.random() * rainH,
+    len: 10 + Math.random() * 26, speed: 420 + Math.random() * 420,
+    alpha: .04 + Math.random() * .10
+  }));
+}
+function drawRain(now){
+  if (RM) return;
+  if (!rainW) resizeRain();
+  const dt = Math.min(.05, (now - (rainLast || now)) / 1000);
+  rainLast = now;
+  rctx.clearRect(0, 0, rainW, rainH);
+  for (const d of rainDrops){
+    d.y += d.speed * dt;
+    d.x -= d.speed * .38 * dt;
+    if (d.y > rainH + d.len){ d.y = -d.len - Math.random() * 120; d.x = Math.random() * (rainW + 80); }
+    if (d.x < -40) d.x = rainW + 40;
+    rctx.strokeStyle = 'rgba(150,190,235,' + d.alpha + ')';
+    rctx.lineWidth = 1;
+    rctx.beginPath(); rctx.moveTo(d.x, d.y); rctx.lineTo(d.x - d.len * .28, d.y + d.len); rctx.stroke();
+  }
+  requestAnimationFrame(drawRain);
+}
+resizeRain();
+if (!RM) requestAnimationFrame(drawRain);
+window.addEventListener('resize', resizeRain);
+
+const wave = $('wave');
+const wctx = wave.getContext('2d');
+function drawWave(now){
+  const w = wave.clientWidth || 800, h = wave.clientHeight || 64;
+  if (wave.width !== Math.round(w * 2) || wave.height !== Math.round(h * 2)){
+    wave.width = Math.round(w * 2); wave.height = Math.round(h * 2);
+  }
+  wctx.setTransform(2, 0, 0, 2, 0, 0);
+  wctx.clearRect(0, 0, w, h);
+  const strength = signalStrength(freq);
+  const mid = h / 2;
+  wctx.strokeStyle = 'rgba(217,160,102,' + (0.18 + strength * 0.45) + ')';
+  wctx.lineWidth = 1.4;
+  wctx.beginPath();
+  for (let x = 0; x < w; x += 3){
+    let y;
+    if (strength > 0.72 && currentStation){
+      y = mid + Math.sin(x * 0.06 + now * 0.006) * (3 + strength * 9);
+    } else {
+      y = mid + (Math.random() - 0.5) * (2 + (1 - strength) * 18);
+    }
+    if (x === 0) wctx.moveTo(x, y); else wctx.lineTo(x, y);
+  }
+  wctx.stroke();
+  waveRaf = requestAnimationFrame(drawWave);
+}
+
+/* ---------- 音频 ---------- */
+function initAudio(){
+  if (audio){ if (audio.state === 'suspended') audio.resume(); return; }
+  try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    const buffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    noise = audio.createBufferSource();
+    noise.buffer = buffer; noise.loop = true;
+    noiseGain = audio.createGain();
+    noiseGain.gain.value = 0.0001;
+    noise.connect(noiseGain); noiseGain.connect(audio.destination);
+    noise.start();
+  } catch(e){}
+}
+function setStatic(strength){
+  if (!noiseGain || !audio) return;
+  const target = muted ? 0.0001 : (0.008 + (1 - strength) * 0.035);
+  try { noiseGain.gain.setTargetAtTime(target, audio.currentTime, 0.08); } catch(e){}
+}
+function tone(freq, dur, gain){
+  if (!audio || muted) return;
+  try {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq; o.type = 'sine';
+    g.gain.setValueAtTime(gain || 0.025, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    o.connect(g); g.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + dur + 0.02);
+  } catch(e){}
+}
+function toggleMute(){
+  muted = !muted;
+  muteBtn.textContent = muted ? 'M' : 'M';
+  muteBtn.setAttribute('aria-label', muted ? '开启声音' : '静音');
+  muteBtn.title = muted ? '开启声音' : '静音';
+  muteBtn.style.color = muted ? '#6d7a8d' : '';
+  setStatic(signalStrength(freq));
+}
+
+/* ---------- 调频 ---------- */
+function stationAvailable(s){
+  return !s.hidden || discovered.size >= VISIBLE_STATIONS.length;
+}
+function availableStations(){
+  return STATIONS.filter(stationAvailable);
+}
+function nearestStation(f){
+  let best = null, bd = 99;
+  for (const s of availableStations()){
+    const d = Math.abs(f - s.freq);
+    if (d < bd){ bd = d; best = s; }
+  }
+  return { station: best, dist: bd };
+}
+function signalStrength(f){
+  const { station, dist } = nearestStation(f);
+  if (!station) return 0.05;
+  return Math.max(0.05, 1 - dist / 0.7);
+}
+function setSignalBars(strength){
+  const bars = signalBars.querySelectorAll('i');
+  const n = Math.round(strength * bars.length);
+  bars.forEach((b, i) => {
+    b.classList.toggle('on', i < n);
+    b.style.height = (6 + i * 3.5) + 'px';
+  });
+}
+function updateFreqUI(){
+  freqDisplay.textContent = freq.toFixed(1);
+  freqRange.value = freq.toFixed(1);
+  const strength = signalStrength(freq);
+  setSignalBars(strength);
+  const { station, dist } = nearestStation(freq);
+  if (!station) signalState.textContent = '雨声';
+  else if (dist < 0.16) signalState.textContent = '信号锁定';
+  else if (dist < 0.6) signalState.textContent = '信号接近';
+  else signalState.textContent = '调谐中';
+  dialMarkers.querySelectorAll('span').forEach(el => {
+    const s = STATIONS.find(x => x.id === el.dataset.id);
+    el.classList.toggle('found', !!s && discovered.has(s.id));
+    el.classList.toggle('hidden-dot', !!s && s.hidden && discovered.size < VISIBLE_STATIONS.length);
+  });
+  updateStationList();
+  setStatic(strength);
+}
+function buildDial(){
+  dialMarkers.innerHTML = STATIONS.map(s => {
+    const pct = ((s.freq - 88) / 20) * 100;
+    return '<span data-id="' + s.id + '" style="left:' + pct + '%" title="' + s.freq.toFixed(1) + '"></span>';
+  }).join('');
+}
+function updateStationList(){
+  stationList.innerHTML = '';
+  for (const s of STATIONS){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.id = s.id;
+    const found = discovered.has(s.id);
+    btn.className = found ? 'found' : (s.hidden && discovered.size < VISIBLE_STATIONS.length ? 'locked' : '');
+    btn.textContent = found ? s.tag + ' · ' + s.freq.toFixed(1) : (s.hidden && discovered.size < VISIBLE_STATIONS.length ? '？？？' : s.tag + ' · 未锁定');
+    btn.disabled = s.hidden && discovered.size < VISIBLE_STATIONS.length;
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      cancelScan();
+      tuneTo(s.freq, false);
+      lockStation(s);
+    });
+    stationList.appendChild(btn);
+  }
+  const count = document.createElement('span');
+  count.style.cssText = 'align-self:center;font-size:10.5px;color:#667386;margin-left:4px';
+  count.textContent = '已记录 ' + VISIBLE_STATIONS.filter(s => discovered.has(s.id)).length + ' / 5';
+  stationList.appendChild(count);
+}
+function tuneTo(value, manual){
+  if (mode !== 'playing') return;
+  freq = Math.max(88, Math.min(108, Math.round(value * 10) / 10));
+  if (manual) cancelScan();
+  updateFreqUI();
+  if (manual){
+    scheduleLock();
+    // 离开一个已锁定的频道，回到雨声
+    const near = nearestStation(freq);
+    if (!near.station || near.dist >= 0.16){
+      currentStation = null;
+      stationTag.textContent = '未锁定';
+      stationName.textContent = '雨声';
+      transcript.innerHTML = '<p class="system-note">只有雨声。把频率再调一点。</p>';
+      finalChoices.innerHTML = '';
+    }
+  }
+  saveProgress();
+}
+function scheduleLock(){
+  clearTimeout(lockTimer);
+  lockTimer = setTimeout(() => tryLock(false), 650);
+}
+function tryLock(force){
+  if (mode !== 'playing') return;
+  if (freq > 107.7 && discovered.size < VISIBLE_STATIONS.length){
+    signalState.textContent = '杂音太深';
+    transcript.innerHTML = '<p class="system-note">这段信号被压在其他声音下面。先找到五段声音。</p>';
+    finalChoices.innerHTML = '';
+    return;
+  }
+  const { station, dist } = nearestStation(freq);
+  if (!station || dist > 0.16){
+    if (force) signalState.textContent = '没有信号';
+    return;
+  }
+  if (station.hidden && discovered.size < VISIBLE_STATIONS.length){
+    signalState.textContent = '杂音太深';
+    transcript.innerHTML = '<p class="system-note">这段信号被压在其他声音下面。先找到五段声音。</p>';
+    return;
+  }
+  lockStation(station);
+}
+function lockStation(station){
+  if (mode !== 'playing') return;
+  freq = station.freq;
+  freqRange.value = freq.toFixed(1);
+  const isNew = !discovered.has(station.id);
+  discovered.add(station.id);
+  currentStation = station;
+  updateFreqUI();
+  saveProgress();
+  tone(520, 0.12, 0.03);
+  setTimeout(() => tone(780, 0.18, 0.025), 90);
+  stationTag.textContent = station.tag;
+  stationName.textContent = station.name;
+  transcript.innerHTML = '';
+  for (const line of station.text){
+    const p = document.createElement('p');
+    p.textContent = line;
+    transcript.appendChild(p);
+  }
+  finalChoices.innerHTML = '';
+  if (station.hidden){
+    renderFinalChoices();
+  } else if (discovered.size === VISIBLE_STATIONS.length && !discovered.has('s6')){
+    const note = document.createElement('p');
+    note.className = 'system-note';
+    note.textContent = '……在所有声音之外，108.0 的位置传来一段新的电流。';
+    transcript.appendChild(note);
+  }
+  transcript.scrollTop = 0;
+  updateStationList();
+  updateDialMarkers();
+  scanNote.textContent = isNew ? '已记录一段新的声音' : '信号记录';
+  if (isNew) {
+    endCount.textContent = endings.size;
+  }
+}
+function updateDialMarkers(){
+  dialMarkers.querySelectorAll('span').forEach(el => {
+    el.classList.toggle('found', discovered.has(el.dataset.id));
+    const s = STATIONS.find(x => x.id === el.dataset.id);
+    el.classList.toggle('hidden-dot', !!s && s.hidden && discovered.size < VISIBLE_STATIONS.length);
+  });
+}
+
+/* ---------- 自动扫描 ---------- */
+function nextScanTarget(){
+  const remaining = VISIBLE_STATIONS.filter(s => !discovered.has(s.id));
+  if (remaining.length){
+    const ahead = remaining.filter(s => s.freq > freq + 0.2).sort((a,b) => a.freq - b.freq);
+    return (ahead[0] || remaining[0]).freq;
+  }
+  if (!discovered.has('s6')) return 108.0;
+  return null;
+}
+function startScan(){
+  if (mode !== 'playing' || scanning) return;
+  const target = nextScanTarget();
+  if (target == null){
+    scanNote.textContent = '所有声音都已收齐';
+    return;
+  }
+  scanning = true;
+  scanBtn.textContent = '停止扫描';
+  scanNote.textContent = '正在寻找信号…';
+  clearTimeout(lockTimer);
+  const dir = target >= freq ? 1 : -1;
+  scanTimer = setInterval(() => {
+    if (!scanning){ return; }
+    freq += dir * 0.08;
+    if ((dir > 0 && freq >= target) || (dir < 0 && freq <= target)){
+      freq = target;
+      stopScan();
+      tuneTo(freq, false);
+      tryLock(true);
+      return;
+    }
+    updateFreqUI();
+  }, 24);
+}
+function stopScan(){
+  scanning = false;
+  clearInterval(scanTimer);
+  scanTimer = null;
+  scanBtn.textContent = '自动扫描';
+}
+function cancelScan(){
+  if (scanning) stopScan();
+}
+scanBtn.addEventListener('click', () => { if (scanning) stopScan(); else startScan(); });
+freqRange.addEventListener('input', () => { initAudio(); tuneTo(parseFloat(freqRange.value), true); });
+
+/* ---------- 结局 ---------- */
+function renderFinalChoices(){
+  finalChoices.innerHTML = '';
+  const opts = [
+    { id: 'e1', text: '把坐标报给海岸站。' },
+    { id: 'e2', text: '把频道留给码头上的女人。' },
+    { id: 'e3', text: '循环播放小满的声音。' }
+  ];
+  for (const o of opts){
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = o.text;
+    b.addEventListener('click', () => chooseEnding(o.id));
+    finalChoices.appendChild(b);
+  }
+}
+function chooseEnding(id){
+  if (!ENDINGS[id] || mode === 'ending') return;
+  const isNew = !endings.has(id);
+  endings.add(id);
+  saveEndings();
+  clearProgress();
+  stopScan();
+  mode = 'ending';
+  currentStation = null;
+  if (noiseGain && audio) noiseGain.gain.setTargetAtTime(0.0001, audio.currentTime, 0.3);
+  $('endingKicker').textContent = ENDINGS[id].tag;
+  $('endingTitle').textContent = ENDINGS[id].title;
+  $('endingLine').textContent = ENDINGS[id].line;
+  $('endingNote').textContent = '结局收集 ' + endings.size + ' / 3' + (isNew ? ' · 新结局已记录' : '');
+  endingScreen.classList.remove('hidden');
+  endCount.textContent = endings.size;
+}
+function renderGallery(){
+  galleryList.innerHTML = '';
+  galleryCount.textContent = '已收集 ' + endings.size + ' / 3 个结局';
+  for (const id of ENDING_ORDER){
+    const e = ENDINGS[id];
+    const has = endings.has(id);
+    const row = document.createElement('div');
+    row.className = 'gal-row' + (has ? '' : ' locked');
+    const tag = document.createElement('div'); tag.className = 'gal-tag'; tag.textContent = e.tag;
+    const body = document.createElement('div');
+    const title = document.createElement('div'); title.className = 'gal-title'; title.textContent = has ? e.title : '？？？';
+    const line = document.createElement('p'); line.className = 'gal-line'; line.textContent = has ? e.line : e.hint;
+    body.appendChild(title); body.appendChild(line);
+    row.appendChild(tag); row.appendChild(body);
+    galleryList.appendChild(row);
+  }
+}
+function openGallery(){
+  renderGallery();
+  galleryModal.classList.remove('hidden');
+  $('galleryClose').focus();
+}
+function closeGallery(){ galleryModal.classList.add('hidden'); }
+$('galleryClose').addEventListener('click', closeGallery);
+galleryModal.addEventListener('click', e => { if (e.target === galleryModal) closeGallery(); });
+$('endingsBtn').addEventListener('click', openGallery);
+$('titleGalleryBtn').addEventListener('click', openGallery);
+$('endingGalleryBtn').addEventListener('click', openGallery);
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !galleryModal.classList.contains('hidden')) closeGallery();
+});
+
+/* ---------- 流程 ---------- */
+function resetState(){
+  discovered = new Set();
+  currentStation = null;
+  freq = 88.0;
+  finalChoices.innerHTML = '';
+  stationTag.textContent = '未锁定';
+  stationName.textContent = '雨声';
+  transcript.innerHTML = '<p class="system-note">只有雨声。把频率再调一点。</p>';
+  updateFreqUI();
+  updateStationList();
+}
+function startGame(resume){
+  initAudio();
+  mode = 'playing';
+  document.body.classList.remove('intro');
+  titleScreen.classList.add('hidden');
+  endingScreen.classList.add('hidden');
+  if (resume){
+    const p = loadProgress();
+    discovered = p ? new Set(p.discovered) : new Set();
+    freq = p ? p.freq : 88;
+    if (p && p.station){
+      const st = STATIONS.find(s => s.id === p.station);
+      if (st && discovered.has(st.id)) { tuneTo(st.freq, false); lockStation(st); }
+      else { tuneTo(freq, false); scheduleLock(); }
+    } else {
+      tuneTo(freq, false);
+      scheduleLock();
+    }
+  } else {
+    resetState();
+  }
+  saveProgress();
+  scanNote.textContent = '拖动旋钮，寻找声音';
+}
+function showTitle(){
+  mode = 'title';
+  document.body.classList.add('intro');
+  titleScreen.classList.remove('hidden');
+  endingScreen.classList.add('hidden');
+  const save = loadProgress();
+  const cont = $('continueBtn');
+  const start = $('startBtn');
+  cont.hidden = !save;
+  start.textContent = save ? '重新开始' : '开始值班';
+  endCount.textContent = endings.size;
+  const titleEnd = $('titleEndCount');
+  if (titleEnd) titleEnd.textContent = endings.size;
+}
+$('startBtn').addEventListener('click', () => {
+  if (hasSave()) { clearProgress(); discovered = new Set(); resetState(); startGame(false); }
+  else startGame(false);
+});
+$('continueBtn').addEventListener('click', () => startGame(true));
+$('againBtn').addEventListener('click', () => {
+  clearProgress();
+  resetState();
+  endings = new Set(endings);
+  mode = 'playing';
+  endingScreen.classList.add('hidden');
+  document.body.classList.remove('intro');
+  titleScreen.classList.add('hidden');
+  startGame(false);
+});
+muteBtn.addEventListener('click', toggleMute);
+window.addEventListener('beforeunload', saveProgress);
+
+/* ---------- 初始化 ---------- */
+endings = loadEndings();
+endCount.textContent = endings.size;
+buildDial();
+resetState();
+showTitle();
+requestAnimationFrame(drawWave);
+
+/* 调试钩子 */
+window.__radio = {
+  get mode(){ return mode; },
+  get freq(){ return freq; },
+  get discovered(){ return Array.from(discovered); },
+  get endings(){ return Array.from(endings); },
+  tuneTo(v){ tuneTo(v, false); },
+  lockNow(){ tryLock(true); },
+  chooseEnding(id){ chooseEnding(id); },
+  start(resume){ startGame(!!resume); },
+  reset(){ clearProgress(); endings = new Set(); localStorage.removeItem(ENDING_KEY); resetState(); showTitle(); }
+};
+
+})();
+</script>
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var box = document.getElementById('swUpdate');
+  var refresh = document.getElementById('swUpdateBtn');
+  var close = document.getElementById('swUpdateClose');
+  if (!box) return;
+  function show(){ box.hidden = false; }
+  if (refresh) refresh.addEventListener('click', function(){ location.reload(); });
+  if (close) close.addEventListener('click', function(){ box.hidden = true; });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      if (reg.waiting && navigator.serviceWorker.controller) show();
+      reg.addEventListener('updatefound', function () {
+        var worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', function () {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) show();
+        });
+      });
+    }).catch(function () {});
+  });
+})();
+</script>
+</body>
+</html>

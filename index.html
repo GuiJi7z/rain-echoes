@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 <link rel="icon" href="favicon.ico" sizes="any" />
-<meta name="description" content="雨夜回响：两个单文件网页小游戏。《回溯》6 关主线 + 1 关挑战时间回溯平台跳跃，《雨夜敲门人》9 个结局文字悬疑。在线试玩，无需安装。" />
+<meta name="description" content="雨夜回响：五个单文件网页小游戏。《回溯》时间回溯平台跳跃、《雨夜敲门人》9 结局悬疑、《回声地图》声波探路、《雨夜电台》调频叙事、《半掩》门缝观察。在线试玩，无需安装。" />
 <meta name="author" content="GuiJi7z" />
 <meta name="theme-color" content="#0b1122" />
 <link rel="canonical" href="https://at7th.bot.cd/" />
@@ -13,20 +13,20 @@
 <link rel="manifest" href="site.webmanifest" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="雨夜回响 · Rain Echoes" />
-<meta property="og:title" content="雨夜回响 · 两个游戏，一个雨夜" />
-<meta property="og:description" content="一个关于时间，一个关于信任。两个单文件网页小游戏，在线试玩。" />
+<meta property="og:title" content="雨夜回响 · 五个游戏，一个雨夜" />
+<meta property="og:description" content="一个关于时间，一个关于信任，还有三个关于雨声。五个单文件网页小游戏，在线试玩。" />
 <meta property="og:url" content="https://at7th.bot.cd/" />
 <meta property="og:image" content="https://at7th.bot.cd/screenshots/share.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="雨夜回响：两个游戏，一个雨夜" />
+<meta property="og:image:alt" content="雨夜回响：五个游戏，一个雨夜" />
 <meta property="og:locale" content="zh_CN" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="雨夜回响 · 两个游戏，一个雨夜" />
-<meta name="twitter:description" content="一个关于时间，一个关于信任。两个单文件网页小游戏，在线试玩。" />
+<meta name="twitter:title" content="雨夜回响 · 五个游戏，一个雨夜" />
+<meta name="twitter:description" content="一个关于时间，一个关于信任，还有三个关于雨声。五个单文件网页小游戏，在线试玩。" />
 <meta name="twitter:image" content="https://at7th.bot.cd/screenshots/share.png" />
-<meta name="twitter:image:alt" content="雨夜回响：两个游戏，一个雨夜" />
-<title>雨夜回响 · 两个游戏，一个雨夜</title>
+<meta name="twitter:image:alt" content="雨夜回响：五个游戏，一个雨夜" />
+<title>雨夜回响 · 五个游戏，一个雨夜</title>
 <style>
   :root{
     --ink:#e6ebf4;
@@ -129,6 +129,42 @@
     --accent-soft:rgba(217,160,102,.16);
     --glow:rgba(217,140,80,.13);
   }
+  .card-c{
+    --accent:rgba(111,231,255,.48);
+    --accent-soft:rgba(111,231,255,.14);
+    --glow:rgba(60,190,230,.13);
+  }
+  .card-d{
+    --accent:rgba(240,197,138,.52);
+    --accent-soft:rgba(240,197,138,.14);
+    --glow:rgba(217,160,102,.12);
+  }
+  .card-e{
+    --accent:rgba(200,170,140,.48);
+    --accent-soft:rgba(200,170,140,.14);
+    --glow:rgba(180,130,80,.12);
+  }
+
+  .new-games{ margin-top:46px; }
+  .new-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:16px; }
+  .new-head h2{
+    margin:0; font-family:var(--serif); font-size:24px; letter-spacing:.08em;
+    color:#e9e2d3; font-weight:700;
+  }
+  .new-head span{ color:#647085; font-size:11px; letter-spacing:.08em; }
+  .new-grid{ display:grid; gap:14px; grid-template-columns:1fr; }
+  @media (min-width:820px){
+    .new-grid{ grid-template-columns:repeat(3,1fr); }
+  }
+  .card.mini{ gap:14px; padding:20px 20px 18px; border-radius:15px; }
+  .card.mini .art{ width:46px; height:46px; border-radius:12px; font-size:19px; }
+  .card.mini h2{ font-size:23px; margin:0 0 8px; }
+  .card.mini .tag{ margin-bottom:6px; font-size:10px; letter-spacing:.14em; }
+  .card.mini .desc{ min-height:0; font-size:12.5px; line-height:1.8; margin-bottom:12px; color:#9eabbb; }
+  .card.mini .meta{ font-size:10.5px; color:#6f7d91; }
+  .card.mini .go{ padding-top:12px; font-size:11.5px; }
+  .card.mini:hover{ transform:translateY(-4px); }
+  .card.mini .body{ display:flex; flex-direction:column; flex:1; }
 
   .art{
     width:64px; height:64px; border-radius:16px;
@@ -141,6 +177,9 @@
     transition:transform .25s, box-shadow .25s, color .25s;
   }
   .card-b .art{ color:#f0d9b8; }
+  .card-c .art{ color:#c9f8ff; }
+  .card-d .art{ color:#f5d9b5; }
+  .card-e .art{ color:#ead6bf; }
   .card:hover .art{
     transform:translateY(-2px) rotate(-3deg);
     box-shadow:0 16px 40px rgba(0,0,0,.45), 0 0 40px var(--glow);
@@ -227,9 +266,9 @@
 <main class="wrap">
   <header class="head">
     <p class="kicker">雨夜回响 · RAIN ECHOES</p>
-    <h1>两个游戏，<br>一个<em>雨夜</em>。</h1>
-    <p class="sub">一个关于时间。一个关于信任。</p>
-    <p class="recent">最近更新 · <b>全收集奖励 / 阅读设置 / 挑战纪录</b></p>
+    <h1>五个游戏，<br>一个<em>雨夜</em>。</h1>
+    <p class="sub">一个关于时间。一个关于信任。还有三个关于雨声。</p>
+    <p class="recent">最近更新 · <b>回声地图 / 雨夜电台 / 半掩</b></p>
   </header>
 
   <section class="cards">
@@ -255,12 +294,54 @@
       <div class="go">开始故事 <span>→</span></div>
     </a>
   </section>
+
+  <section class="new-games" aria-labelledby="newGamesTitle">
+    <div class="new-head">
+      <h2 id="newGamesTitle">新作 · 雨夜三则</h2>
+      <span>声音、频率与门缝</span>
+    </div>
+    <div class="new-grid">
+      <a class="card card-c mini" href="echo-map.html">
+        <div class="art">◉</div>
+        <div class="body">
+          <p class="tag">声音探路 · 3 层</p>
+          <h2>回声地图</h2>
+          <p class="desc">在黑暗里发出声波，让墙壁短暂显形。三层回声迷宫，找回三段被藏起来的记忆。</p>
+          <p class="meta">3 层 · 3 段记忆 · 约 10 分钟</p>
+        </div>
+        <div class="go">开始探索 <span>→</span></div>
+      </a>
+
+      <a class="card card-d mini" href="rain-radio.html">
+        <div class="art">FM</div>
+        <div class="body">
+          <p class="tag">调频叙事 · 3 个结局</p>
+          <h2>雨夜电台</h2>
+          <p class="desc">旋转调频，从五段陌生人的声音里，拼出一个失踪的夜晚。最后一段信号在 108.0。</p>
+          <p class="meta">3 个结局 · 约 15 分钟</p>
+        </div>
+        <div class="go">开始值班 <span>→</span></div>
+      </a>
+
+      <a class="card card-e mini" href="half-open.html">
+        <div class="art">▯</div>
+        <div class="body">
+          <p class="tag">门缝观察 · 5 个房间</p>
+          <h2>半掩</h2>
+          <p class="desc">拖动门缝，观察五个只肯露出一点的房间。有些门，不开也是一种选择。</p>
+          <p class="meta">5 个房间 · 3 个结局 · 约 12 分钟</p>
+        </div>
+        <div class="go">开始查房 <span>→</span></div>
+      </a>
+    </div>
+  </section>
+
   <div id="installRow" class="install-row" hidden>
     <button type="button" id="installBtn" class="install-btn" hidden>添加到主屏幕</button>
   </div>
 
   <footer>
-    <span>两个游戏均可离线游玩，双击 HTML 文件即可打开。</span>
+    <span>五个游戏均可离线游玩，双击 HTML 文件即可打开。</span>
     <span>建议使用 Chrome / Edge · <a href="https://github.com/GuiJi7z/rain-echoes" target="_blank" rel="noopener">GitHub</a> · <a href="changelog.html">更新记录</a> · <a href="https://github.com/GuiJi7z/rain-echoes/issues" target="_blank" rel="noopener">反馈</a></span>
   </footer>
 </main>

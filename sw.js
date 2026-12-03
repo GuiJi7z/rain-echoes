@@ -1,5 +1,5 @@
 /* 雨夜回响 · 离线缓存 */
-const CACHE = 'rain-echoes-v4';
+const CACHE = 'rain-echoes-v5';
 const ASSETS = [
   './',
   'index.html',
@@ -7,6 +7,12 @@ const ASSETS = [
   'time-rewind.html',
   'rain-knock',
   'rain-knock.html',
+  'echo-map',
+  'echo-map.html',
+  'rain-radio',
+  'rain-radio.html',
+  'half-open',
+  'half-open.html',
   'changelog',
   'changelog.html',
   '404.html',
@@ -20,6 +26,9 @@ const ASSETS = [
   'screenshots/share.png',
   'screenshots/share-rewind.png',
   'screenshots/share-rain-knock.png',
+  'screenshots/share-echo-map.png',
+  'screenshots/share-rain-radio.png',
+  'screenshots/share-half-open.png',
   'site.webmanifest'
 ];
 

@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="icon" href="favicon.ico" sizes="any" />
+<meta name="description" content="回声地图：在黑暗里发出声波，让房间短暂显形。三层回声迷宫，找回三段记忆。单文件网页游戏。" />
+<meta name="author" content="GuiJi7z" />
+<meta name="theme-color" content="#070d18" />
+<link rel="canonical" href="https://at7th.bot.cd/echo-map" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="manifest" href="site.webmanifest" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="雨夜回响 · Rain Echoes" />
+<meta property="og:title" content="回声地图 · Echo Map" />
+<meta property="og:description" content="在看不见的房间里，用声音画一张地图。三层声波探路解谜。" />
+<meta property="og:url" content="https://at7th.bot.cd/echo-map" />
+<meta property="og:image" content="https://at7th.bot.cd/screenshots/share-echo-map.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="回声地图：用声音画一张地图" />
+<meta property="og:locale" content="zh_CN" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="回声地图 · Echo Map" />
+<meta name="twitter:description" content="在看不见的房间里，用声音画一张地图。三层声波探路解谜。" />
+<meta name="twitter:image" content="https://at7th.bot.cd/screenshots/share-echo-map.png" />
+<meta name="twitter:image:alt" content="回声地图：用声音画一张地图" />
+<title>回声地图 · Echo Map</title>
+<style>
+  :root{
+    --ink:#e6f4ff; --muted:#8ea4bd; --cyan:#6fe7ff; --amber:#e0b477;
+    --line:rgba(130,200,255,.16); color-scheme:dark;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0; background:#040812; color:var(--ink); font-family:var(--sans);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; padding:18px 0; min-height:100svh; overflow:hidden;
+    background-image:
+      radial-gradient(1200px 700px at 50% 10%, rgba(30,120,160,.18), transparent 65%),
+      radial-gradient(800px 600px at 80% 100%, rgba(30,60,140,.14), transparent 65%);
+  }
+  #stage{
+    position:relative;
+    width:min(1000px,94vw,calc((100vh - 116px) * 16 / 9));
+    width:min(1000px,94vw,calc((100svh - 116px) * 16 / 9));
+  }
+  .site-bar{
+    width:min(1000px,94vw,calc((100vh - 116px) * 16 / 9));
+    width:min(1000px,94vw,calc((100svh - 116px) * 16 / 9));
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:12px; color:#71849a; letter-spacing:.05em; user-select:none;
+  }
+  .back-link{
+    color:#b9d4e8; text-decoration:none; white-space:nowrap;
+    padding:6px 12px; border-radius:999px; border:1px solid var(--line);
+    background:rgba(8,16,28,.55);
+  }
+  .back-link:hover{ color:#eaf7ff; border-color:rgba(110,220,255,.45); }
+  .site-right{ display:flex; align-items:center; gap:10px; }
+  .site-title{ color:#61778e; white-space:nowrap; }
+  .pause-btn{
+    appearance:none; cursor:pointer; width:30px; height:30px; border-radius:50%;
+    border:1px solid var(--line); background:rgba(8,16,28,.55);
+    color:#b9d4e8; font-family:inherit; font-size:10px; line-height:1;
+  }
+  .pause-btn:hover{ color:#eaf7ff; border-color:rgba(110,220,255,.45); }
+  .rotate-tip{ display:none; color:var(--amber); font-size:11px; }
+  @media (orientation:portrait) and (pointer:coarse){
+    .site-title{ display:none; }
+    .rotate-tip{ display:inline; }
+  }
+  canvas{
+    display:block; width:100%; height:auto; border-radius:16px; background:#050b15;
+    box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(110,200,255,.12) inset, 0 0 120px rgba(30,130,180,.10);
+  }
+  #overlay{
+    position:absolute; inset:0; z-index:5; border-radius:16px;
+    display:flex; align-items:center; justify-content:center; padding:4%;
+    background:rgba(3,9,17,.80);
+  }
+  #overlay.hidden{ display:none; }
+  .panel{
+    width:100%; max-width:640px; max-height:100%; overflow-y:auto;
+    text-align:center; scrollbar-width:thin; scrollbar-color:rgba(110,200,255,.28) transparent;
+  }
+  .panel::-webkit-scrollbar{ width:6px; }
+  .panel::-webkit-scrollbar-thumb{ background:rgba(110,200,255,.25); border-radius:3px; }
+  .logo{
+    margin:0 0 4px; font-size:clamp(38px,7vw,62px); font-weight:800;
+    letter-spacing:.22em; text-indent:.22em;
+    background:linear-gradient(180deg,#f2fdff,#9deaff 60%,#4aa9d8);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 30px rgba(90,220,255,.28));
+  }
+  .sub{ margin:0 0 20px; color:#8cc4df; font-size:11px; letter-spacing:.34em; text-indent:.34em; }
+  .tagline{ margin:0 auto 18px; max-width:520px; color:#b9d0e2; font-size:13.5px; line-height:1.9; }
+  .how{
+    margin:0 auto 16px; color:#a5bfd4; font-size:12.5px; line-height:1.9;
+  }
+  kbd{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:24px; height:21px; padding:0 6px; border-radius:5px;
+    background:#0d1c2d; border:1px solid rgba(130,200,255,.28); border-bottom-width:2px;
+    font-family:inherit; font-size:11px; color:#dff6ff;
+  }
+  button.cta{
+    appearance:none; border:none; cursor:pointer; font-family:inherit;
+    padding:11px 44px; border-radius:999px; font-size:14.5px;
+    letter-spacing:.2em; text-indent:.2em; color:#04121c; font-weight:700;
+    background:linear-gradient(180deg,#c9f7ff,#71dcff 55%,#48b4e4);
+    box-shadow:0 10px 30px rgba(60,190,240,.30), 0 0 0 1px rgba(255,255,255,.3) inset;
+  }
+  button.cta:hover{ transform:translateY(-1px); }
+  .menu{ display:flex; flex-direction:column; align-items:center; gap:10px; margin:0 auto 14px; }
+  .level-grid{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:320px; }
+  .level-btn{
+    width:42px; height:36px; border-radius:8px; cursor:pointer;
+    border:1px solid rgba(120,210,255,.28); background:rgba(12,28,46,.7);
+    color:#cfeeff; font-family:inherit; font-size:13px; font-weight:600;
+  }
+  .level-btn:hover:not(:disabled){ border-color:rgba(110,230,255,.7); background:rgba(30,70,100,.6); }
+  .level-btn:disabled{ opacity:.3; cursor:not-allowed; }
+  .progress-note{ margin:0; color:#829bb2; font-size:12px; }
+  .link-reset{
+    appearance:none; background:none; border:none; cursor:pointer; padding:3px;
+    font-family:inherit; font-size:11.5px; color:#7c95ab;
+    text-decoration:underline; text-underline-offset:4px;
+  }
+  .link-reset:hover{ color:var(--amber); }
+  .hintline{ margin:14px 0 0; color:#61778e; font-size:11px; }
+  .memory-kicker{ margin:0 0 10px; font-size:10.5px; letter-spacing:.3em; color:var(--cyan); }
+  .memory-title{ margin:0 0 14px; font-size:clamp(26px,4vw,38px); letter-spacing:.16em; color:#e8fbff; }
+  .memory-text{ margin:0 auto 24px; max-width:500px; color:#a9c5d9; font-size:14px; line-height:2; }
+  .win-title{ margin:0 0 16px; font-size:clamp(30px,5vw,44px); letter-spacing:.2em; color:#e8fbff; text-shadow:0 0 40px rgba(90,220,255,.35); }
+  .lock{ color:var(--amber); }
+  .pause-menu{
+    position:absolute; inset:0; z-index:6; display:flex; align-items:center; justify-content:center;
+    padding:4%; background:rgba(3,9,17,.88); border-radius:16px;
+  }
+  .pause-menu.hidden{ display:none; }
+  .pause-panel{ width:min(400px,100%); text-align:center; max-height:100%; overflow-y:auto; }
+  .pause-kicker{ margin:0 0 4px; font-size:10px; letter-spacing:.34em; color:#6d8399; }
+  .pause-panel h2{ margin:0 0 16px; font-size:26px; letter-spacing:.2em; color:#e8fbff; }
+  .pause-actions{ display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:14px; }
+  .pause-actions button{
+    appearance:none; cursor:pointer; font-family:inherit; font-size:12.5px;
+    color:#cfe9f7; background:rgba(12,28,46,.8); border:1px solid rgba(120,210,255,.25);
+    border-radius:9px; padding:10px;
+  }
+  .pause-actions button:hover{ border-color:rgba(110,230,255,.6); background:rgba(30,70,100,.6); }
+  .touch-ui{ position:absolute; inset:0; z-index:4; display:none; pointer-events:none; }
+  .dpad{
+    position:absolute; left:14px; bottom:calc(14px + env(safe-area-inset-bottom));
+    display:grid; grid-template-columns:repeat(3,46px); grid-template-rows:repeat(3,46px);
+    gap:3px; pointer-events:none;
+  }
+  .dpad-btn{
+    pointer-events:auto; touch-action:none; user-select:none;
+    border-radius:12px; border:1px solid rgba(120,210,255,.32);
+    background:rgba(5,16,28,.68); color:#d8f6ff; font-size:16px;
+  }
+  .dpad-btn:active, .dpad-btn.pressed{ background:rgba(50,160,210,.35); }
+  .dpad .up{ grid-area:1/2; } .dpad .left{ grid-area:2/1; }
+  .dpad .right{ grid-area:2/3; } .dpad .down{ grid-area:3/2; }
+  #pulseBtn{
+    pointer-events:auto; touch-action:none; user-select:none;
+    position:absolute; right:16px; bottom:calc(20px + env(safe-area-inset-bottom));
+    width:72px; height:72px; border-radius:50%; font-family:inherit; font-size:13px;
+    color:#e5fbff; background:rgba(20,90,120,.55);
+    border:1px solid rgba(120,230,255,.55); box-shadow:0 0 24px rgba(60,200,255,.18);
+  }
+  #pulseBtn:active{ background:rgba(50,160,210,.55); }
+  @media (pointer:coarse){ .touch-ui{ display:block; } }
+  body.compact-ui #overlay{ padding:2%; }
+  body.compact-ui .logo{ font-size:30px; }
+  body.compact-ui .sub{ font-size:9px; margin-bottom:8px; }
+  body.compact-ui .tagline{ font-size:10.5px; margin-bottom:8px; line-height:1.65; }
+  body.compact-ui .how{ display:none; }
+  body.compact-ui button.cta{ padding:8px 32px; font-size:12.5px; }
+  body.compact-ui .menu{ gap:6px; margin-bottom:8px; }
+  body.compact-ui .level-btn{ width:34px; height:28px; font-size:11px; }
+  body.compact-ui .hintline{ margin-top:7px; font-size:9.5px; }
+  body.compact-ui .memory-text{ font-size:11px; line-height:1.75; }
+  body.compact-ui .memory-title{ font-size:23px; }
+  body.compact-ui .memory-kicker{ font-size:9px; }
+  .sw-update{
+    position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom));
+    transform:translateX(-50%); z-index:120; display:flex; align-items:center; gap:10px;
+    padding:9px 10px 9px 16px; border-radius:999px;
+    border:1px solid rgba(217,160,102,.4); background:rgba(10,15,24,.96); color:#e6dccb;
+    font-size:12px; box-shadow:0 12px 40px rgba(0,0,0,.55); max-width:calc(100vw - 28px);
+  }
+  .sw-update[hidden]{ display:none; }
+  .sw-update button{ appearance:none; cursor:pointer; border:0; border-radius:999px; font:inherit; }
+  #swUpdateBtn{ padding:6px 12px; border:1px solid rgba(217,160,102,.35); background:rgba(217,160,102,.16); color:#f0d9b8; }
+  .sw-update .sw-dismiss{ padding:4px 6px; background:transparent; color:#8d97a8; font-size:16px; line-height:1; }
+</style>
+</head>
+<body>
+<header class="site-bar">
+  <a class="back-link" href="index.html">← 返回合集</a>
+  <span class="site-right">
+    <button type="button" id="pauseBtn" class="pause-btn" aria-label="暂停" title="暂停">II</button>
+    <span class="rotate-tip">建议横屏游玩</span>
+    <span class="site-title">雨夜回响 · 回声地图</span>
+  </span>
+</header>
+<div id="stage">
+  <canvas id="game" width="960" height="540"></canvas>
+  <div id="overlay"></div>
+  <div id="touchUI" class="touch-ui" aria-label="触屏控制">
+    <div class="dpad">
+      <button type="button" class="dpad-btn up" data-dir="up" aria-label="向上">▲</button>
+      <button type="button" class="dpad-btn left" data-dir="left" aria-label="向左">◀</button>
+      <button type="button" class="dpad-btn right" data-dir="right" aria-label="向右">▶</button>
+      <button type="button" class="dpad-btn down" data-dir="down" aria-label="向下">▼</button>
+    </div>
+    <button type="button" id="pulseBtn" aria-label="发出回声">回声</button>
+  </div>
+  <div id="pauseMenu" class="pause-menu hidden" role="dialog" aria-modal="true" aria-label="暂停菜单">
+    <div class="pause-panel">
+      <p class="pause-kicker">PAUSED</p>
+      <h2>暂停</h2>
+      <button class="cta" id="pauseResumeBtn">继续</button>
+      <div class="pause-actions">
+        <button type="button" id="pauseRestartBtn">重开本层</button>
+        <button type="button" id="pauseLevelsBtn">层级选择</button>
+        <button type="button" id="pauseMuteBtn">静音</button>
+        <button type="button" id="pauseBackBtn">返回合集</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="swUpdate" class="sw-update" hidden role="status" aria-live="polite">
+  <span>有新版本可用</span>
+  <button type="button" id="swUpdateBtn">刷新</button>
+  <button type="button" id="swUpdateClose" class="sw-dismiss" aria-label="关闭更新提示">×</button>
+</div>
+<script>
+(() => {
+'use strict';
+
+const W = 960, H = 540, CELL = 60, COLS = 16, ROWS = 9;
+const STEP = 1 / 60;
+const SPEED = 165;
+const PULSE_SPEED = 520, PULSE_MAX = 250;
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = W * DPR;
+canvas.height = H * DPR;
+ctx.scale(DPR, DPR);
+
+const overlay = document.getElementById('overlay');
+const pauseMenu = document.getElementById('pauseMenu');
+const pauseBtn = document.getElementById('pauseBtn');
+const touchUI = document.getElementById('touchUI');
+const TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+const stage = document.getElementById('stage');
+const SAVE_KEY = 'echo-map-v1';
+
+function syncCompactUI(){
+  document.body.classList.toggle('compact-ui', stage.clientHeight < 500);
+}
+syncCompactUI();
+window.addEventListener('resize', syncCompactUI);
+if (window.ResizeObserver) new ResizeObserver(syncCompactUI).observe(stage);
+
+const LEVELS = [
+  {
+    name: '第一层 · 储物间',
+    hint: '发出回声，墙壁会短暂显形。',
+    memory: '你记得小时候的储物间。停电的夜里，母亲在门外喊你的名字，声音撞在墙上，又折回来。',
+    grid: [
+      '################',
+      '#..............#',
+      '#.####.#####.#.#',
+      '#....#.....#.#.#',
+      '#.##.#.###.#.#.#',
+      '#.#..#...#...#.#',
+      '#.#.####.###.#.#',
+      '#..............#',
+      '################'
+    ],
+    spawn: [1, 7], shard: [14, 1], exit: [14, 7]
+  },
+  {
+    name: '第二层 · 走廊',
+    hint: '回声会撞上墙。听清它回来时的方向。',
+    memory: '你记得走廊尽头的脚步。你屏住呼吸，听见自己的心跳在黑暗里一下一下地响。',
+    grid: [
+      '################',
+      '#....#.........#',
+      '#.##.#.#######.#',
+      '#.#..#.....#...#',
+      '#.#.####.#.#.#.#',
+      '#.#......#.#.#.#',
+      '#.######.#.#.#.#',
+      '#........#.....#',
+      '################'
+    ],
+    spawn: [1, 7], shard: [14, 1], exit: [14, 7]
+  },
+  {
+    name: '第三层 · 档案室',
+    hint: '出口在记忆之后。别在黑暗里跑。',
+    memory: '你记得最后一次回头。门没有关严，一线光落在积水上，像一条回家的路。',
+    grid: [
+      '################',
+      '#...#....#.....#',
+      '#.#.#.##.#.###.#',
+      '#.#...#.....#..#',
+      '#.#####.###.#.##',
+      '#.....#...#.#..#',
+      '#.###.#.#.#.##.#',
+      '#.....#...#....#',
+      '################'
+    ],
+    spawn: [1, 1], shard: [14, 7], exit: [1, 7]
+  }
+];
+
+const state = { mode: 'title', levelIndex: 0 };
+let level, grid, player, pulses, particles, glow, hasShard, pulseCount, pulseCooldown;
+let toast = null, toastT = 0, exitHintT = 0;
+let time = 0, muted = false, unlocked = 1;
+let cleared = new Set();
+let keys = {};
+let touchInput = { up: false, down: false, left: false, right: false };
+let audio = null;
+let save = null;
+
+/* ---------- 存档 ---------- */
+function loadSave(){
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch(e){}
+  unlocked = d && Number.isFinite(+d.unlocked) ? Math.max(1, Math.min(LEVELS.length, +d.unlocked)) : 1;
+  cleared = new Set(d && Array.isArray(d.cleared)
+    ? d.cleared.filter(i => Number.isInteger(i) && i >= 0 && i < LEVELS.length)
+    : []);
+  save = { unlocked, cleared: Array.from(cleared) };
+}
+function persist(){
+  save = { unlocked, cleared: Array.from(cleared) };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){}
+}
+function clearSave(){
+  unlocked = 1; cleared = new Set(); save = null;
+  try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+}
+
+/* ---------- 声音 ---------- */
+function initAudio(){
+  if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
+  try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+}
+function tone(freq, dur, type, gain, slide){
+  if (muted || !audio) return;
+  try {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, audio.currentTime);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), audio.currentTime + dur);
+    g.gain.setValueAtTime(gain || 0.04, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    o.connect(g); g.connect(audio.destination);
+    o.start(); o.stop(audio.currentTime + dur + 0.02);
+  } catch(e){}
+}
+function toggleMute(){
+  muted = !muted;
+  showToast(muted ? '已静音 · 按 M 恢复' : '声音已开启');
+}
+
+/* ---------- 小工具 ---------- */
+function clamp(v,a,b){ return v < a ? a : v > b ? b : v; }
+function cellCenter(c){ return { x: c[0] * CELL + CELL / 2, y: c[1] * CELL + CELL / 2 }; }
+function showToast(msg, dur){ toast = msg; toastT = dur || 2.6; }
+function isWall(cx, cy){
+  if (cx < 0 || cy < 0 || cx >= COLS || cy >= ROWS) return true;
+  return grid[cy][cx] === '#';
+}
+function collides(x, y){
+  const r = 10;
+  return isWall(Math.floor((x-r)/CELL), Math.floor((y-r)/CELL)) ||
+         isWall(Math.floor((x+r)/CELL), Math.floor((y-r)/CELL)) ||
+         isWall(Math.floor((x-r)/CELL), Math.floor((y+r)/CELL)) ||
+         isWall(Math.floor((x+r)/CELL), Math.floor((y+r)/CELL));
+}
+function spawnBurst(x, y, n, color){
+  for (let i=0;i<n;i++){
+    const a = Math.random() * Math.PI * 2, s = 30 + Math.random() * 90;
+    particles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: .5 + Math.random()*.6, max: 1.1, color });
+  }
+}
+
+/* ---------- 关卡 ---------- */
+function loadLevel(i){
+  state.levelIndex = i;
+  level = LEVELS[i];
+  grid = level.grid;
+  const sp = cellCenter(level.spawn);
+  player = { x: sp.x, y: sp.y, face: 1 };
+  pulses = [];
+  particles = [];
+  glow = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  hasShard = false;
+  pulseCount = 0;
+  pulseCooldown = 0;
+  toast = null; toastT = 0; exitHintT = 0;
+  for (const k in keys) keys[k] = false;
+  touchInput.up = false;
+  touchInput.down = false;
+  touchInput.left = false;
+  touchInput.right = false;
+  document.querySelectorAll('.dpad-btn.pressed').forEach(b => b.classList.remove('pressed'));
+}
+function emitPulse(){
+  if (state.mode !== 'playing' || pulseCooldown > 0) return;
+  initAudio();
+  pulseCooldown = 0.18;
+  pulses.push({ x: player.x, y: player.y, r: 8, max: PULSE_MAX });
+  pulseCount++;
+  tone(380, 0.28, 'sine', 0.035, 900);
+  setTimeout(() => tone(620, 0.18, 'sine', 0.02, 400), 70);
+  spawnBurst(player.x, player.y, 8, 'rgba(110,230,255,');
+}
+function updatePlayer(dt){
+  let dx = 0, dy = 0;
+  if (keys['KeyA'] || keys['ArrowLeft'] || touchInput.left) dx--;
+  if (keys['KeyD'] || keys['ArrowRight'] || touchInput.right) dx++;
+  if (keys['KeyW'] || keys['ArrowUp'] || touchInput.up) dy--;
+  if (keys['KeyS'] || keys['ArrowDown'] || touchInput.down) dy++;
+  if (dx || dy){
+    const len = Math.hypot(dx, dy);
+    const step = SPEED * dt / len;
+    const nx = player.x + dx * step;
+    if (!collides(nx, player.y)) player.x = nx;
+    const ny = player.y + dy * step;
+    if (!collides(player.x, ny)) player.y = ny;
+    if (dx) player.face = dx;
+  }
+}
+function updatePulses(dt){
+  pulseCooldown = Math.max(0, pulseCooldown - dt);
+  for (const p of pulses){
+    p.r += PULSE_SPEED * dt;
+    for (let cy=0; cy<ROWS; cy++){
+      for (let cx=0; cx<COLS; cx++){
+        if (grid[cy][cx] !== '#') continue;
+        const d = Math.hypot((cx*CELL+CELL/2)-p.x, (cy*CELL+CELL/2)-p.y);
+        if (Math.abs(d - p.r) < 46) glow[cy][cx] = 1;
+      }
+    }
+  }
+  pulses = pulses.filter(p => p.r < p.max);
+  for (let cy=0; cy<ROWS; cy++){
+    for (let cx=0; cx<COLS; cx++){
+      if (glow[cy][cx] > 0) glow[cy][cx] = Math.max(0, glow[cy][cx] - dt * 0.34);
+    }
+  }
+}
+function checkPickup(){
+  const shard = cellCenter(level.shard);
+  if (!hasShard && Math.hypot(player.x - shard.x, player.y - shard.y) < 25){
+    hasShard = true;
+    tone(660, 0.12, 'sine', 0.04); setTimeout(() => tone(990, 0.2, 'sine', 0.035), 100);
+    spawnBurst(shard.x, shard.y, 24, 'rgba(110,240,255,');
+    showToast('找到一段记忆 · 出口已解锁', 3);
+  }
+  const exit = cellCenter(level.exit);
+  const inExit = Math.abs(player.x - exit.x) < 24 && Math.abs(player.y - exit.y) < 30;
+  if (inExit){
+    if (hasShard) completeLevel();
+    else if (exitHintT <= 0){
+      exitHintT = 2.5;
+      showToast('门锁着。先找到这一层的记忆。');
+    }
+  }
+  exitHintT = Math.max(0, exitHintT);
+}
+function completeLevel(){
+  if (state.mode !== 'playing') return;
+  cleared.add(state.levelIndex);
+  unlocked = Math.max(unlocked, Math.min(LEVELS.length, state.levelIndex + 2));
+  persist();
+  state.mode = 'memory';
+  showMemory();
+}
+function showMemory(){
+  setPauseVisible(false);
+  const isLast = state.levelIndex >= LEVELS.length - 1;
+  overlay.classList.remove('hidden');
+  overlay.innerHTML = '<div class="panel">' +
+    '<p class="memory-kicker">记忆 ' + (state.levelIndex + 1) + ' / ' + LEVELS.length + '</p>' +
+    '<h1 class="memory-title">回声归位</h1>' +
+    '<p class="memory-text">' + level.memory + '</p>' +
+    '<button class="cta" id="memoryNextBtn">' + (isLast ? '离开档案室' : '继续往下') + '</button>' +
+    '</div>';
+  document.getElementById('memoryNextBtn').addEventListener('click', () => {
+    if (isLast) showWin();
+    else beginLevel(state.levelIndex + 1);
+  });
+}
+function showWin(){
+  setPauseVisible(false);
+  state.mode = 'win';
+  overlay.classList.remove('hidden');
+  overlay.innerHTML = '<div class="panel">' +
+    '<p class="memory-kicker">全部记忆</p>' +
+    '<h1 class="win-title">回声完整</h1>' +
+    '<p class="memory-text">' + LEVELS.map(l => l.memory).join('<br><br>') +
+    '<br><br>三段记忆拼在一起。你终于想起，那晚你并不是被困在黑暗里——你只是不敢往前走。</p>' +
+    '<p class="progress-note">最后一层，你发出了 ' + pulseCount + ' 次回声。</p>' +
+    '<div style="height:16px"></div>' +
+    '<button class="cta" id="winAgainBtn">再走一次</button><br>' +
+    '<button class="link-reset" id="winLevelsBtn">层级选择</button>' +
+    '</div>';
+  document.getElementById('winAgainBtn').addEventListener('click', () => beginLevel(0));
+  document.getElementById('winLevelsBtn').addEventListener('click', showTitle);
+}
+
+/* ---------- 标题 / 流程 ---------- */
+function showTitle(){
+  setPauseVisible(false);
+  state.mode = 'title';
+  loadSave();
+  const next = (() => {
+    for (let i=0;i<LEVELS.length;i++) if (!cleared.has(i) && i < unlocked) return i;
+    return 0;
+  })();
+  const hasProgress = cleared.size > 0 || unlocked > 1;
+  const menu = hasProgress
+    ? '<div class="menu">' +
+        '<button class="cta" id="continueBtn">' + (cleared.size >= LEVELS.length ? '再走一次' : '继续 · 第 ' + (next + 1) + ' 层') + '</button>' +
+        '<div class="level-grid">' + LEVELS.map((l, i) =>
+          '<button type="button" class="level-btn" data-level="' + i + '"' + (i < unlocked ? '' : ' disabled') + '>' + (i + 1) + '</button>'
+        ).join('') + '</div>' +
+        '<p class="progress-note">已找回 ' + cleared.size + ' / ' + LEVELS.length + ' 段记忆</p>' +
+        '<button type="button" class="link-reset" id="resetBtn">清除进度</button>' +
+      '</div>'
+    : '';
+  overlay.classList.remove('hidden');
+  overlay.innerHTML = '<div class="panel">' +
+    '<h1 class="logo">回声地图</h1>' +
+    '<p class="sub">ECHO MAP</p>' +
+    '<p class="tagline">黑暗里没有墙，只有回声。<br>发出声波，让房间短暂显形，找回三段记忆。</p>' +
+    '<div class="how"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键 移动 · <kbd>空格</kbd> 回声 · <kbd>R</kbd> 重开 · <kbd>P</kbd> 暂停</div>' +
+    menu +
+    (hasProgress ? '' : '<button class="cta" id="startBtn">开始</button>') +
+    '<p class="hintline">3 层 · 3 段记忆 · 键盘 / 触屏</p>' +
+    '</div>';
+  if (hasProgress){
+    document.getElementById('continueBtn').addEventListener('click', () => beginLevel(next));
+    overlay.querySelectorAll('.level-btn').forEach(btn => {
+      btn.addEventListener('click', () => { if (!btn.disabled) beginLevel(+btn.dataset.level); });
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (window.confirm('清除回声地图的全部进度？')) { clearSave(); showTitle(); }
+    });
+  } else {
+    document.getElementById('startBtn').addEventListener('click', () => beginLevel(0));
+  }
+}
+function beginLevel(i){
+  loadLevel(i);
+  state.mode = 'playing';
+  overlay.classList.add('hidden');
+  overlay.innerHTML = '';
+  pauseMenu.classList.add('hidden');
+  setPauseVisible(true);
+  showToast(level.name + ' · ' + level.hint, 4);
+}
+function setPauseVisible(v){ pauseBtn.style.display = v ? 'inline-flex' : 'none'; }
+function openPause(){
+  if (state.mode !== 'playing') return;
+  state.mode = 'paused';
+  pauseMenu.classList.remove('hidden');
+  const mute = document.getElementById('pauseMuteBtn');
+  if (mute) mute.textContent = muted ? '开启声音' : '静音';
+  document.getElementById('pauseResumeBtn').focus();
+}
+function closePause(){
+  if (state.mode !== 'paused') return;
+  state.mode = 'playing';
+  pauseMenu.classList.add('hidden');
+  pauseBtn.focus();
+}
+
+/* ---------- 绘制 ---------- */
+function drawBackground(){
+  ctx.fillStyle = '#050b15';
+  ctx.fillRect(0,0,W,H);
+  const g = ctx.createRadialGradient(player?player.x:W/2, player?player.y:H/2, 30, W/2, H/2, 620);
+  g.addColorStop(0, 'rgba(20,90,120,.10)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = 'rgba(80,170,220,.045)';
+  ctx.lineWidth = 1;
+  for (let x=0;x<=W;x+=CELL){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y=0;y<=H;y+=CELL){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  for (let i=0;i<40;i++){
+    const x = (i*197 + time*9*(i%2?1:-1)) % W;
+    const y = (i*83 + time*6*(i%3?1:-1) + H) % H;
+    ctx.fillStyle = 'rgba(130,220,255,' + (0.025 + (i%5)*0.008) + ')';
+    ctx.fillRect((x+W)%W, (y+H)%H, 1.5, 1.5);
+  }
+}
+function drawWalls(){
+  for (let cy=0; cy<ROWS; cy++){
+    for (let cx=0; cx<COLS; cx++){
+      if (grid[cy][cx] !== '#') continue;
+      const x = cx*CELL, y = cy*CELL;
+      const d = player ? Math.hypot(x+CELL/2-player.x, y+CELL/2-player.y) : 999;
+      const local = Math.max(0, 1 - d/190) * 0.24;
+      const a = Math.max(local, glow[cy][cx] * 0.92);
+      if (a < 0.015) continue;
+      ctx.save();
+      ctx.globalAlpha = a;
+      const r = 6;
+      ctx.beginPath();
+      ctx.moveTo(x+3+r,y+3); ctx.lineTo(x+CELL-3-r,y+3);
+      ctx.quadraticCurveTo(x+CELL-3,y+3,x+CELL-3,y+3+r);
+      ctx.lineTo(x+CELL-3,y+CELL-3-r);
+      ctx.quadraticCurveTo(x+CELL-3,y+CELL-3,x+CELL-3-r,y+CELL-3);
+      ctx.lineTo(x+3+r,y+CELL-3);
+      ctx.quadraticCurveTo(x+3,y+CELL-3,x+3,y+CELL-3-r);
+      ctx.lineTo(x+3,y+3+r);
+      ctx.quadraticCurveTo(x+3,y+3,x+3+r,y+3);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(7,18,30,.92)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(100,220,255,.6)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+function drawShard(){
+  if (hasShard) return;
+  const p = cellCenter(level.shard);
+  const pulse = .5 + .5 * Math.sin(time * 3);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(Math.PI/4);
+  ctx.shadowColor = 'rgba(120,240,255,.9)';
+  ctx.shadowBlur = 26;
+  ctx.fillStyle = 'rgba(170,255,255,' + (0.55 + pulse*0.35) + ')';
+  ctx.fillRect(-8, -8, 16, 16);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(230,255,255,.9)';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(-8, -8, 16, 16);
+  ctx.restore();
+}
+function drawExit(){
+  const p = cellCenter(level.exit);
+  const locked = !hasShard;
+  const a = locked ? 0.42 : 0.72 + 0.2*Math.sin(time*3);
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.shadowColor = locked ? 'rgba(224,180,119,.6)' : 'rgba(110,240,210,.8)';
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = locked ? 'rgba(80,60,30,.45)' : 'rgba(20,90,80,.45)';
+  ctx.fillRect(p.x-20, p.y-28, 40, 56);
+  ctx.strokeStyle = locked ? 'rgba(224,180,119,.8)' : 'rgba(120,255,220,.9)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(p.x-20, p.y-28, 40, 56);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = locked ? 'rgba(240,200,140,.7)' : 'rgba(190,255,240,.85)';
+  ctx.font = '600 10px "Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(locked ? '锁' : '出口', p.x, p.y);
+  ctx.restore();
+}
+function drawPulses(){
+  for (const p of pulses){
+    const a = Math.max(0, 1 - p.r / p.max);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(110,230,255,' + (a*0.45) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(200,250,255,' + (a*0.18) + ')';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0,p.r-12), 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+}
+function drawPlayer(){
+  const pulse = .5 + .5*Math.sin(time*5);
+  ctx.save();
+  ctx.shadowColor = 'rgba(110,230,255,.9)';
+  ctx.shadowBlur = 24;
+  ctx.beginPath(); ctx.arc(player.x, player.y, 12, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(150,245,255,.9)'; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.beginPath(); ctx.arc(player.x, player.y, 5, 0, Math.PI*2);
+  ctx.fillStyle = '#f2ffff'; ctx.fill();
+  ctx.strokeStyle = 'rgba(160,245,255,' + (0.25 + pulse*0.2) + ')';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(player.x, player.y, 18 + pulse*3, 0, Math.PI*2); ctx.stroke();
+  ctx.restore();
+}
+function drawParticles(dt){
+  for (const p of particles){
+    p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= .96; p.vy *= .96;
+  }
+  particles = particles.filter(p => p.life > 0);
+  for (const p of particles){
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.color + '0.8)';
+    ctx.fillRect(p.x, p.y, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawHUD(){
+  ctx.save();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = 'rgba(120,220,255,.75)';
+  ctx.font = '600 13px "Microsoft YaHei",sans-serif';
+  ctx.fillText('◆ 记忆 ' + cleared.size + ' / ' + LEVELS.length, 24, 32);
+  ctx.fillStyle = 'rgba(140,180,210,.55)';
+  ctx.font = '11px "Microsoft YaHei",sans-serif';
+  ctx.fillText('回声 ' + pulseCount + ' 次', 24, 51);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(210,240,255,.88)';
+  ctx.font = '600 14px "Microsoft YaHei",sans-serif';
+  ctx.fillText(level.name, W/2, 28);
+  ctx.fillStyle = 'rgba(150,185,210,.7)';
+  ctx.font = '11.5px "Microsoft YaHei",sans-serif';
+  ctx.fillText(level.hint, W/2, 47);
+
+  if (!TOUCH){
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(150,190,220,.35)';
+    ctx.font = '11px "Microsoft YaHei",sans-serif';
+    ctx.fillText('WASD / 方向键 移动 · 空格 回声 · P 暂停', W-24, H-14);
+  }
+  ctx.restore();
+}
+function drawToast(){
+  if (!toast || state.mode === 'title') return;
+  const a = Math.min(1, toastT * 2);
+  if (a <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.font = '13px "Microsoft YaHei",sans-serif';
+  const tw = ctx.measureText(toast).width + 40;
+  const x = (W-tw)/2, y = H-86;
+  ctx.fillStyle = 'rgba(5,14,24,.82)';
+  ctx.beginPath();
+  const r=17;
+  ctx.moveTo(x+r,y); ctx.lineTo(x+tw-r,y); ctx.quadraticCurveTo(x+tw,y,x+tw,y+r);
+  ctx.lineTo(x+tw,y+34-r); ctx.quadraticCurveTo(x+tw,y+34,x+tw-r,y+34);
+  ctx.lineTo(x+r,y+34); ctx.quadraticCurveTo(x,y+34,x,y+34-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle='rgba(110,220,255,.28)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.fillStyle='#d8f6ff'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(toast, W/2, y+17);
+  ctx.restore();
+}
+function draw(dt){
+  drawBackground();
+  if (grid){
+    drawWalls();
+    drawShard();
+    drawExit();
+    drawPulses();
+    drawPlayer();
+    drawParticles(dt);
+    drawHUD();
+    drawToast();
+  }
+}
+
+/* ---------- 主循环 ---------- */
+function frame(now){
+  if (!frame.last) frame.last = now;
+  let dt = Math.min(0.05, (now - frame.last) / 1000);
+  frame.last = now;
+  time += dt;
+  if (toastT > 0){ toastT -= dt; if (toastT <= 0) toast = null; }
+  if (state.mode === 'playing'){
+    updatePlayer(dt);
+    updatePulses(dt);
+    checkPickup();
+  } else {
+    updatePulses(dt);
+  }
+  draw(dt);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 事件 ---------- */
+window.addEventListener('keydown', (e) => {
+  if (['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault();
+  initAudio();
+  if (state.mode === 'title' || state.mode === 'memory' || state.mode === 'win'){
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+  }
+  if (e.code === 'KeyM'){ toggleMute(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape'){
+    if (state.mode === 'playing') openPause();
+    else if (state.mode === 'paused') closePause();
+    return;
+  }
+  if (e.code === 'KeyR' && state.mode === 'playing'){
+    beginLevel(state.levelIndex);
+    return;
+  }
+  if ((e.code === 'Space' || e.code === 'KeyE') && state.mode === 'playing'){
+    emitPulse();
+    return;
+  }
+  keys[e.code] = true;
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+canvas.addEventListener('pointerdown', () => { initAudio(); if (state.mode === 'playing') emitPulse(); });
+document.getElementById('pulseBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); emitPulse(); });
+document.querySelectorAll('.dpad-btn').forEach(btn => {
+  const dir = btn.dataset.dir;
+  const down = (e) => { e.preventDefault(); touchInput[dir] = true; btn.classList.add('pressed'); if (btn.setPointerCapture && e.pointerId != null){ try{btn.setPointerCapture(e.pointerId);}catch(err){} } };
+  const up = (e) => { e.preventDefault(); touchInput[dir] = false; btn.classList.remove('pressed'); };
+  btn.addEventListener('pointerdown', down);
+  btn.addEventListener('pointerup', up);
+  btn.addEventListener('pointercancel', up);
+  btn.addEventListener('lostpointercapture', up);
+});
+pauseBtn.addEventListener('click', () => { if (state.mode === 'playing') openPause(); else if (state.mode === 'paused') closePause(); });
+document.getElementById('pauseResumeBtn').addEventListener('click', closePause);
+document.getElementById('pauseRestartBtn').addEventListener('click', () => { beginLevel(state.levelIndex); });
+document.getElementById('pauseLevelsBtn').addEventListener('click', () => { pauseMenu.classList.add('hidden'); showTitle(); });
+document.getElementById('pauseMuteBtn').addEventListener('click', (e) => { toggleMute(); e.currentTarget.textContent = muted ? '开启声音' : '静音'; });
+document.getElementById('pauseBackBtn').addEventListener('click', () => { window.location.href = 'index.html'; });
+
+/* ---------- 初始化 ---------- */
+loadSave();
+loadLevel(0);
+showTitle();
+requestAnimationFrame(frame);
+
+/* 调试钩子 */
+window.__echo = {
+  get state(){ return state.mode; },
+  get levelIndex(){ return state.levelIndex; },
+  get player(){ return { x: player.x, y: player.y }; },
+  get hasShard(){ return hasShard; },
+  get pulses(){ return pulseCount; },
+  get progress(){ return { unlocked, cleared: Array.from(cleared) }; },
+  keys, touchInput,
+  step(n){ for (let i=0;i<(n||1);i++){ if (state.mode === 'playing'){ updatePlayer(STEP); updatePulses(STEP); checkPickup(); } } },
+  render(){ draw(0); },
+  startAt(i){ beginLevel(i); },
+  emitPulse,
+  teleport(cx, cy){ const p = cellCenter([cx,cy]); player.x = p.x; player.y = p.y; },
+  clearProgress(){ clearSave(); showTitle(); }
+};
+
+})();
+</script>
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var box = document.getElementById('swUpdate');
+  var refresh = document.getElementById('swUpdateBtn');
+  var close = document.getElementById('swUpdateClose');
+  if (!box) return;
+  function show(){ box.hidden = false; }
+  if (refresh) refresh.addEventListener('click', function(){ location.reload(); });
+  if (close) close.addEventListener('click', function(){ box.hidden = true; });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      if (reg.waiting && navigator.serviceWorker.controller) show();
+      reg.addEventListener('updatefound', function () {
+        var worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', function () {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) show();
+        });
+      });
+    }).catch(function () {});
+  });
+})();
+</script>
+</body>
+</html>

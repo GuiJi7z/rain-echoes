@@ -1,7 +1,7 @@
 {
   "name": "雨夜回响 · Rain Echoes",
   "short_name": "雨夜回响",
-  "description": "两个雨夜单文件网页小游戏：回溯、雨夜敲门人。",
+  "description": "五个雨夜单文件网页小游戏：回溯、雨夜敲门人、回声地图、雨夜电台、半掩。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",

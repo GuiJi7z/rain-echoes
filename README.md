@@ -2,7 +2,7 @@
 
 > 一个关于时间，一个关于信任。
 
-两个纯前端单文件网页小游戏。无需安装、无需联网、没有构建步骤，下载后双击 `index.html` 即可游玩。
+五个纯前端单文件网页小游戏。无需安装、无需联网、没有构建步骤，下载后双击 `index.html` 即可游玩。
 
 ## 在线试玩
 
@@ -10,7 +10,7 @@
 - 备用：**https://rain-echoes.pages.dev/**
 - 镜像：**https://guiji7z.github.io/rain-echoes/**
 
-也可以直接打开：[回溯](https://at7th.bot.cd/time-rewind) · [雨夜敲门人](https://at7th.bot.cd/rain-knock)
+也可以直接打开：[回溯](https://at7th.bot.cd/time-rewind) · [雨夜敲门人](https://at7th.bot.cd/rain-knock) · [回声地图](https://at7th.bot.cd/echo-map) · [雨夜电台](https://at7th.bot.cd/rain-radio) · [半掩](https://at7th.bot.cd/half-open)
 
 <p align="center">
   <img src="screenshots/rewind.png" width="49%" alt="《回溯》第四关：用过去的自己按住按钮，并引开噬影" />
@@ -23,6 +23,9 @@
 |---|---|---|
 | [回溯](time-rewind.html) | 平台跳跃 · 时间解谜 | 6 关主线 + 1 关挑战 · 7 枚记忆碎片 |
 | [雨夜敲门人](rain-knock.html) | 文字悬疑 · 多结局 | 9 个结局 · 结局收集 |
+| [回声地图](echo-map.html) | 声波探路 · 3 层迷宫 | 3 段记忆 · 进度保存 |
+| [雨夜电台](rain-radio.html) | 调频叙事 · 多结局 | 5 段信号 · 3 个结局 |
+| [半掩](half-open.html) | 门缝观察 · 多结局 | 5 个房间 · 3 个结局 |
 
 ## 快速开始
 
@@ -67,12 +70,42 @@ python -m http.server 8000
 - 中途退出会自动保存当前进度，下次可以从开场页继续
 - 一周目约 15 分钟
 
+## 回声地图
+
+黑暗里没有墙，只有回声。发出声波，墙壁会短暂显形；靠记忆和回响穿过三层迷宫，找回三段被藏起来的记忆。
+
+- 键盘 `WASD / 方向键` 移动，`空格 / E` 发出回声；手机提供方向键和「回声」按钮
+- 3 层迷宫，每层一段记忆，出口在记忆之后
+- `R` 重开本层，`P` 暂停，`M` 静音
+- 进度自动保存，标题页可继续或选择已解锁的层级
+
+## 雨夜电台
+
+23:47，暴雨，所有频道都在说同一件事。旋转调频，从五段陌生人的声音里拼出一个失踪的夜晚。
+
+- 拖动调频或使用「自动扫描」，找到 5 段信号
+- 收齐 5 段声音后，108.0 会出现最后一段信号
+- 3 个结局，支持结局收集与断点续听
+- 有雨声和电流音效，可静音；剧情全部有字幕
+
+## 半掩
+
+一个穿雨衣的男人来问 205 的客人。你等他走远，才拿起手电，去检查那五间只肯露出一点的房间。
+
+- 拖动门缝，让细节在缝隙里停留一会儿；每个房间有 2 条线索
+- 5 个房间，最后做一次选择
+- 3 个结局，支持结局收集与进度保存
+- 键盘 `← / →` 或拖动滑杆移动门缝
+
 ## 项目结构
 
 ```
 index.html          合集入口
 time-rewind.html    回溯
 rain-knock.html     雨夜敲门人
+echo-map.html       回声地图
+rain-radio.html     雨夜电台
+half-open.html      半掩
 changelog.html      更新日志
 404.html            404 页面
 _headers            Cloudflare Pages 安全与缓存响应头
@@ -82,7 +115,7 @@ apple-touch-icon.png
 icons/              PWA 图标（含 maskable）
 site.webmanifest    PWA 配置
 sw.js               离线缓存与更新提示
-screenshots/        README 截图与分享封面（含两个游戏专属分享卡）
+screenshots/        README 截图与分享封面（含全部游戏专属分享卡）
 tests/smoke.mjs     无依赖冒烟测试
 ```
 

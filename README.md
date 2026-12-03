@@ -94,7 +94,7 @@ screenshots/        README 截图与分享封面（含两个游戏专属分享�
 
 ## 可选：访问统计
 
-站点没有内置第三方统计。若需要访问量数据，可在 Cloudflare Dashboard 的 **Workers & Pages → rain-echoes → Web Analytics** 中直接开启；Cloudflare Pages 会注入统计脚本，无需修改本仓库代码。
+站点没有内置第三方统计。若需要访问量数据，可在 Cloudflare Dashboard 的 **Workers & Pages → rain-echoes → Web Analytics** 中开启，并按后台提示完成；Cloudflare Pages 通常会自动注入统计脚本，无需修改本仓库代码。
 
 ## 反馈
 

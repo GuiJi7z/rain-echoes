@@ -34,6 +34,7 @@
     --line:rgba(150,170,200,.16);
     --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    color-scheme:dark;
   }
   *{ box-sizing:border-box; }
   html,body{ height:100%; }
@@ -287,11 +288,11 @@
     font-size:16px; line-height:2.1; color:#b9c0cd; margin:0 0 18px;
   }
   .screen .tip{
-    font-family:var(--sans); font-size:12.5px; color:#727e92;
+    font-family:var(--sans); font-size:12.5px; color:#7d899d;
     line-height:1.95; margin:0 0 32px;
   }
   .meta{
-    font-family:var(--sans); font-size:11.5px; color:#5d6980;
+    font-family:var(--sans); font-size:11.5px; color:#7a8699;
     margin:22px 0 0; letter-spacing:.06em;
   }
   .link-btn{
@@ -319,7 +320,11 @@
     background:linear-gradient(180deg,#0d121c,#080b12);
     padding:22px; box-shadow:0 30px 80px rgba(0,0,0,.65);
     animation:pop .4s ease-out;
+    scrollbar-width:thin; scrollbar-color:rgba(217,160,102,.32) transparent;
   }
+  .modal-panel::-webkit-scrollbar{ width:6px; }
+  .modal-panel::-webkit-scrollbar-thumb{ background:rgba(217,160,102,.28); border-radius:3px; }
+  .modal-panel::-webkit-scrollbar-track{ background:transparent; }
   .modal-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .modal-head h2{
     margin:0; font-family:var(--serif); font-size:24px;
@@ -331,7 +336,7 @@
     border-radius:8px; padding:6px 12px; cursor:pointer;
   }
   .modal-close:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); }
-  .modal-sub{ margin:8px 0 16px; font-family:var(--sans); font-size:12px; color:#6f7a8d; }
+  .modal-sub{ margin:8px 0 16px; font-family:var(--sans); font-size:12px; color:#7d899d; }
   .gal-row{ display:flex; gap:12px; padding:13px 0; border-top:1px solid rgba(150,170,200,.08); }
   .gal-tag{
     flex:0 0 76px; font-family:var(--sans); font-size:11px;

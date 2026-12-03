@@ -140,6 +140,7 @@
   .level-btn:hover:not(:disabled){ border-color:rgba(120,190,255,.7); background:rgba(40,70,120,.6); color:#eef6ff; }
   .level-btn:disabled{ opacity:.3; cursor:not-allowed; }
   .progress-note{ margin:0; color:#8f9cba; font-size:12px; }
+  .challenge-best{ color:#e0b477; }
   .link-reset{
     appearance:none; background:none; border:none; cursor:pointer;
     font-family:inherit; font-size:12px; color:#7f8dab;
@@ -325,6 +326,12 @@ let rewindFx = 0, shake = 0;
 let deadT = 0, clearT = 0;
 let muted = false;
 let deathMsg = '回到起点';
+let challengeElapsed = 0;
+let deathStreak = 0;
+let deathHint = null;
+let challengeRecord = null;
+let lastChallengeRun = null;
+const CHALLENGE_KEY = 'rain-echoes-challenge-v1';
 
 const stars = Array.from({length: 70}, () => ({
   x: Math.random() * W,
@@ -457,6 +464,7 @@ const LEVELS = [
 ];
 const TOTAL_SHARDS = LEVELS.filter(l => l.shard).length;
 const MAIN_FINAL_INDEX = 5;
+const CHALLENGE_INDEX = LEVELS.length - 1;
 
 /* ---------- 音频 ---------- */
 let ac = null;
@@ -502,7 +510,42 @@ function playerRect(){
 }
 function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
 
-function showToast(msg){ toast = msg; toastT = 2.6; }
+function showToast(msg, dur){ toast = msg; toastT = dur || 2.6; }
+function formatRunTime(sec){
+  sec = Math.max(0, Number(sec) || 0);
+  if (sec < 60) return sec.toFixed(1) + 's';
+  const m = Math.floor(sec / 60);
+  const s = sec - m * 60;
+  return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
+}
+function loadChallengeRecord(){
+  try {
+    const raw = localStorage.getItem(CHALLENGE_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || !Number.isFinite(+d.bestTime) || +d.bestTime < 0) return null;
+    return {
+      bestTime: Math.max(0, +d.bestTime),
+      bestDeaths: Math.max(0, parseInt(d.bestDeaths, 10) || 0),
+      clears: Math.max(0, parseInt(d.clears, 10) || 0),
+      noDeath: !!d.noDeath
+    };
+  } catch(e){ return null; }
+}
+function recordChallengeClear(){
+  const prev = loadChallengeRecord();
+  const elapsed = Math.max(0, challengeElapsed);
+  const isBest = !prev || !prev.clears || elapsed < prev.bestTime;
+  const rec = {
+    bestTime: isBest ? elapsed : prev.bestTime,
+    bestDeaths: prev && prev.clears ? Math.min(prev.bestDeaths, deaths) : deaths,
+    clears: (prev && prev.clears ? prev.clears : 0) + 1,
+    noDeath: !!(prev && prev.noDeath) || deaths === 0
+  };
+  challengeRecord = rec;
+  try { localStorage.setItem(CHALLENGE_KEY, JSON.stringify(rec)); } catch(e){}
+  lastChallengeRun = { time: elapsed, deaths, isBest, record: rec };
+}
 function toggleMute(){
   muted = !muted;
   showToast(muted ? '已静音 · 按 M 恢复' : '声音已开启');
@@ -556,6 +599,7 @@ function saveCheckpoint(){
       deaths,
       ghostsSpawned,
       time,
+      challengeElapsed,
       savedAt: Date.now()
     }));
   } catch(e){}
@@ -628,6 +672,10 @@ function restoreCheckpoint(cp){
   }
 
   if (Number.isFinite(+cp.time)) time = +cp.time;
+  challengeElapsed = Number.isFinite(+cp.challengeElapsed) ? Math.max(0, +cp.challengeElapsed) : 0;
+  deathStreak = 0;
+  deathHint = null;
+  challengeRecord = loadChallengeRecord();
   updateSweepers();
   updatePressed();
   checkpointAcc = 0;
@@ -1020,6 +1068,14 @@ function die(reason){
   if (state !== 'playing') return;
   clearCheckpoint();
   deaths++;
+  if (levelIndex === CHALLENGE_INDEX){
+    deathStreak++;
+    if (deathStreak === 3){
+      deathHint = '风口提示：两个分身踩住按钮，第三个引开噬影；等刀刃升上去再走。';
+    } else if (deathStreak === 6){
+      deathHint = '再提示：站上按钮后停一会儿再按 R，过去的分身才会替你按住它。';
+    }
+  }
   deathMsg = reason === 'spike' ? '尖刺 · 下次看清地面'
            : reason === 'enemy' ? '噬影抓住了你'
            : reason === 'sweeper' ? '被风口切中了'
@@ -1037,6 +1093,11 @@ function die(reason){
 function winLevel(){
   if (state !== 'playing') return;
   clearCheckpoint();
+  if (levelIndex === CHALLENGE_INDEX){
+    recordChallengeClear();
+    deathStreak = 0;
+    deathHint = null;
+  }
   unlocked = Math.max(unlocked, levelIndex + 1);
   persistProgress();
   state = 'clear';
@@ -1059,6 +1120,7 @@ function tick(dt){
   updateParticles(dt);
 
   if (state === 'playing'){
+    if (levelIndex === CHALLENGE_INDEX) challengeElapsed += dt;
     updateGhosts();
     updatePressed();
     const wasGround = player.onGround;
@@ -1107,9 +1169,12 @@ function tick(dt){
     deadT -= dt;
     if (deadT <= 0){
       const idx = levelIndex;
+      const hint = deathHint;
+      deathHint = null;
       loadLevel(idx);
       state = 'playing';
-      showToast(deathMsg + ' · 再来一次');
+      if (hint) showToast(hint, 6);
+      else showToast(deathMsg + ' · 再来一次');
     }
   } else if (state === 'clear'){
     clearT -= dt;
@@ -1633,6 +1698,15 @@ function drawHUD(){
     ctx.fillText(line, W / 2, 51 + i * 17);
   });
 
+  if (levelIndex === CHALLENGE_INDEX){
+    const best = challengeRecord && challengeRecord.clears
+      ? ' · 最快 ' + formatRunTime(challengeRecord.bestTime)
+      : '';
+    ctx.fillStyle = 'rgba(224,180,119,.92)';
+    ctx.font = '600 12px "Microsoft YaHei",sans-serif';
+    ctx.fillText('用时 ' + formatRunTime(challengeElapsed) + best, W / 2, 88);
+  }
+
   // 底部：碎片 + 按键说明（触屏下改到左上并隐藏说明）
   if (TOUCH){
     ctx.textAlign = 'left';
@@ -1781,6 +1855,7 @@ function showTitle(){
   overlay.classList.remove('hidden');
 
   const hasProgress = unlocked > 0 || savedShards.size > 0 || !!checkpoint;
+  const best = unlocked >= LEVELS.length ? loadChallengeRecord() : null;
   const fallbackIndex = unlocked >= LEVELS.length ? 0 : Math.min(unlocked, LEVELS.length - 1);
   const continueIndex = cpLevel != null ? cpLevel : fallbackIndex;
   const continueLabel = cpLevel != null
@@ -1801,7 +1876,11 @@ function showTitle(){
         '</div>' +
         '<p class="progress-note">已通关 ' + Math.min(unlocked, LEVELS.length) + ' / ' + LEVELS.length +
           ' · 记忆碎片 ' + savedShards.size + ' / ' + TOTAL_SHARDS +
-          (cpLevel != null ? ' · 有未完成进度' : '') + '</p>' +
+          (cpLevel != null ? ' · 有未完成进度' : '') +
+          (best && best.clears
+            ? '<br><span class="challenge-best">挑战最快 ' + formatRunTime(best.bestTime) +
+              ' · 最少死亡 ' + best.bestDeaths + (best.noDeath ? ' · 无死亡' : '') + '</span>'
+            : '') + '</p>' +
         '<button type="button" class="link-reset" id="resetProgressBtn">从头开始（清除进度）</button>' +
       '</div>'
     : '';
@@ -1861,6 +1940,11 @@ function beginLevel(i){
   clearCheckpoint();
   ghostsSpawned = 0;
   deaths = 0;
+  challengeElapsed = 0;
+  deathStreak = 0;
+  deathHint = null;
+  lastChallengeRun = null;
+  challengeRecord = loadChallengeRecord();
   shardCollected = new Set(savedShards);
   loadLevel(i);
   state = 'playing';
@@ -1887,11 +1971,16 @@ function showWin(){
   const allCleared = unlocked >= LEVELS.length;
   const winTitle = allCleared ? '全部通关' : '主线通关';
   const winExtra = allCleared ? '' : '<br><span style="color:#e0b477">挑战关已解锁 · 从「关卡选择」进入</span>';
+  const runLine = (levelIndex === CHALLENGE_INDEX && lastChallengeRun)
+    ? '<br><span style="color:#e0b477">本关用时 ' + formatRunTime(lastChallengeRun.time) +
+      (lastChallengeRun.isBest ? ' · 新纪录' : '') +
+      (lastChallengeRun.deaths === 0 ? ' · 无死亡徽章' : '') + '</span>'
+    : '';
   overlay.classList.remove('hidden');
   overlay.innerHTML = '<div class="panel">' +
     '<h1 class="victory-title">' + winTitle + '</h1>' +
     '<p class="victory-text">你终于明白——<br>所谓回溯，不是后悔，<br>而是把<b>过去的自己</b>，借给现在的自己。</p>' +
-    '<p class="small-note">记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS + ' · 死亡 ' + deaths + ' 次<br>这一路上，你一共留下了 ' + ghostsSpawned + ' 个过去的自己。' + winExtra + '</p>' +
+    '<p class="small-note">记忆碎片 ' + shardCollected.size + ' / ' + TOTAL_SHARDS + ' · 死亡 ' + deaths + ' 次<br>这一路上，你一共留下了 ' + ghostsSpawned + ' 个过去的自己。' + winExtra + runLine + '</p>' +
     '<button class="cta" id="againBtn">再玩一次</button>' +
     '<button class="link-reset win-levels" id="levelsBtn">关卡选择</button>' +
     '</div>';
@@ -2009,6 +2098,7 @@ window.__rewind = {
   get touch(){ return { left: touchInput.left, right: touchInput.right }; },
   get historyCount(){ return history.length; },
   get pressed(){ return pressed.slice(); },
+  get challenge(){ return { elapsed: challengeElapsed, streak: deathStreak, record: loadChallengeRecord(), lastRun: lastChallengeRun }; },
   keys,
   touchInput,
   step(n){ for (let i = 0; i < (n || 1); i++) tick(STEP); },
@@ -2017,6 +2107,10 @@ window.__rewind = {
   start(){ startGame(); },
   startAt(i){ startAtLevel(i); },
   win(){ state = 'win'; showWin(); },
+  kill(){ die('spike'); },
+  setChallengeTime(t){ challengeElapsed = Math.max(0, Number(t) || 0); },
+  finishChallenge(){ if (levelIndex !== CHALLENGE_INDEX) return; winLevel(); if (state === 'clear'){ state = 'win'; showWin(); } },
+  clearChallengeRecord(){ try { localStorage.removeItem(CHALLENGE_KEY); } catch(e){} challengeRecord = null; lastChallengeRun = null; },
   resetProgress(){ clearProgress(); },
   setProgress(u, shards){
     unlocked = clamp(parseInt(u, 10) || 0, 0, LEVELS.length);

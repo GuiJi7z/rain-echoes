@@ -116,8 +116,14 @@
   }
   #restartBtn:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); background:rgba(217,160,102,.05); }
 
-  .clue-bar{ display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px 0; }
+  .clue-bar{ display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px 0; align-items:center; cursor:pointer; }
   .clue-bar[hidden]{ display:none; }
+  .clue-bar::after{
+    content:"查看 ›"; margin-left:auto; padding-left:4px;
+    font-family:var(--sans); font-size:11px; color:#7d899d; white-space:nowrap;
+  }
+  .clue-bar:hover::after{ color:#d9b98c; }
+  .clue-bar:focus-visible{ outline:2px solid rgba(217,160,102,.45); outline-offset:3px; border-radius:8px; }
   .clue-chip{
     font-family:var(--sans); font-size:11.5px; color:#d9b98c;
     border:1px solid rgba(217,160,102,.35); background:rgba(217,160,102,.06);
@@ -348,6 +354,29 @@
   .gal-row.locked .gal-tag{ color:#546074; }
   .gal-row.locked .gal-title{ color:#5f6a7c; }
 
+  .clue-row{ padding:13px 0; border-top:1px solid rgba(150,170,200,.08); }
+  .clue-row:first-child{ border-top:0; }
+  .clue-name{
+    display:flex; align-items:center; gap:8px;
+    font-family:var(--sans); font-size:14px; color:#e6dccb; letter-spacing:.03em;
+  }
+  .clue-name::before{
+    content:""; flex:0 0 auto; width:6px; height:6px; border-radius:50%;
+    background:var(--amber); box-shadow:0 0 10px rgba(217,160,102,.45);
+  }
+  .clue-note{
+    margin:6px 0 0; font-family:var(--sans); font-size:12.5px;
+    line-height:1.8; color:#8d97a8;
+  }
+  .clue-more{
+    margin:14px 0 0; padding-top:12px; border-top:1px dashed rgba(150,170,200,.12);
+    font-family:var(--sans); font-size:12px; line-height:1.7; color:#6f7a8d;
+  }
+  .clue-empty{
+    margin:14px 0 4px; font-family:var(--sans); font-size:13px;
+    line-height:1.8; color:#8d97a8;
+  }
+
   @media (max-width:560px){
     #story{ padding:20px 20px 24px; }
     .para{ font-size:16px; line-height:2; }
@@ -379,13 +408,13 @@
     <a class="back-btn" href="index.html" aria-label="返回合集" title="返回合集">←</a>
     <div class="brand">雨夜敲门人 <span>RAIN KNOCK</span></div>
     <div class="stats">
-      <span id="clueStat">线索 0</span>
+      <button id="clueStat" class="stat-link" type="button" title="查看线索" aria-haspopup="dialog">线索 0</button>
       <span class="sep">·</span>
       <button id="statGalleryBtn" class="stat-link" type="button" title="查看结局册">结局 <b id="endCount">0</b>/9</button>
     </div>
     <button id="restartBtn" type="button">重新开始</button>
   </header>
-  <div id="clueBar" class="clue-bar" hidden></div>
+  <div id="clueBar" class="clue-bar" role="button" tabindex="0" title="查看线索" aria-haspopup="dialog" hidden></div>
   <main id="story"></main>
   <footer id="choices"></footer>
 </div>
@@ -415,6 +444,17 @@
   </div>
 </div>
 
+<div id="clueModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="线索笔记本">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h2>线索笔记本</h2>
+      <button id="clueClose" class="modal-close" type="button">关闭</button>
+    </div>
+    <p id="clueCount" class="modal-sub"></p>
+    <div id="clueList" class="clue-list"></div>
+  </div>
+</div>
+
 <script>
 (() => {
 'use strict';
@@ -436,6 +476,10 @@ const galleryCount = $('galleryCount');
 const galleryClose = $('galleryClose');
 const startGalleryBtn = $('startGalleryBtn');
 const statGalleryBtn = $('statGalleryBtn');
+const clueModal = $('clueModal');
+const clueList = $('clueList');
+const clueCount = $('clueCount');
+const clueClose = $('clueClose');
 
 const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SAVE_KEY = 'rain-knock-endings-v1';
@@ -525,6 +569,16 @@ const CLUES = {
   c6: '他找的是 601',
   c7: '外卖员看见了男人'
 };
+const CLUE_NOTES = {
+  c1: '她说有人在追她，可猫眼里她身后空无一人。她害怕的，也许不是“看得见的人”。',
+  c2: '她一直攥着手机，屏幕停在录音界面。她可能从一开始就在录下门外发生的一切。',
+  c3: '她浑身湿透，怀里的伞却一滴水没沾。那把伞不是用来挡雨的。',
+  c4: '六楼按钮已经亮着，可你进楼前只有你按过电梯。有人比你先按了六楼。',
+  c5: '老陈看见一个穿雨衣的年轻人进了楼梯间——猫眼的死角，正好是楼梯间。',
+  c6: '602 的邻居说，那个男人敲的是 601 的门。那是你家。他一开始找的就是你。',
+  c7: '外卖员小周看见那个男人跟着他上楼，还问 601 是不是一个人住。他在确认你家里有几个人。'
+};
+const CLUE_ORDER = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'];
 
 const ENDINGS = {
   e1: { title: '门开了', tag: '危险结局', line: '有些门，一旦开了，就再也关不上。', hint: '有些门，最好别开。' },
@@ -1097,6 +1151,7 @@ function renderGallery(){
   });
 }
 function openGallery(){
+  closeClues();
   renderGallery();
   galleryModal.classList.remove('hidden');
   galleryClose.focus();
@@ -1104,14 +1159,75 @@ function openGallery(){
 function closeGallery(){
   galleryModal.classList.add('hidden');
 }
+let clueReturnFocus = null;
+function renderClues(){
+  clueList.innerHTML = '';
+  clueCount.textContent = '已获得 ' + clues.size + ' / ' + CLUE_ORDER.length + ' 条线索';
+  if (clues.size === 0){
+    const empty = document.createElement('p');
+    empty.className = 'clue-empty';
+    empty.textContent = '还没有线索。回到猫眼、电梯和电话里，多看一点。';
+    clueList.appendChild(empty);
+    return;
+  }
+  CLUE_ORDER.forEach(id => {
+    if (!clues.has(id)) return;
+    const row = document.createElement('div');
+    row.className = 'clue-row';
+    const name = document.createElement('div');
+    name.className = 'clue-name';
+    name.textContent = CLUES[id];
+    const note = document.createElement('p');
+    note.className = 'clue-note';
+    note.textContent = CLUE_NOTES[id] || '';
+    row.appendChild(name);
+    row.appendChild(note);
+    clueList.appendChild(row);
+  });
+  const left = CLUE_ORDER.length - clues.size;
+  const more = document.createElement('p');
+  more.className = 'clue-more';
+  more.textContent = left > 0
+    ? '还有 ' + left + ' 条线索没被发现。有些细节，需要先做某件事才会出现。'
+    : '线索已全部找到。现在可以把它们串起来了。';
+  clueList.appendChild(more);
+}
+function openClues(){
+  clueReturnFocus = document.activeElement;
+  renderClues();
+  closeGallery();
+  clueModal.classList.remove('hidden');
+  clueClose.focus();
+}
+function closeClues(){
+  if (clueModal.classList.contains('hidden')) return;
+  clueModal.classList.add('hidden');
+  const el = clueReturnFocus;
+  clueReturnFocus = null;
+  if (el && el.focus) el.focus();
+}
 startGalleryBtn.addEventListener('click', openGallery);
 statGalleryBtn.addEventListener('click', openGallery);
 galleryClose.addEventListener('click', closeGallery);
 galleryModal.addEventListener('click', (e) => {
   if (e.target === galleryModal) closeGallery();
 });
+clueStat.addEventListener('click', openClues);
+clueBar.addEventListener('click', () => { clueBar.focus(); openClues(); });
+clueBar.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' '){
+    e.preventDefault();
+    openClues();
+  }
+});
+clueClose.addEventListener('click', closeClues);
+clueModal.addEventListener('click', (e) => {
+  if (e.target === clueModal) closeClues();
+});
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !galleryModal.classList.contains('hidden')) closeGallery();
+  if (e.key !== 'Escape') return;
+  if (!clueModal.classList.contains('hidden')) closeClues();
+  else if (!galleryModal.classList.contains('hidden')) closeGallery();
 });
 
 /* ---------- 开新局 ---------- */

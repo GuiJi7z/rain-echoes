@@ -1,5 +1,5 @@
 /* 雨夜回响 · 离线缓存 */
-const CACHE = 'rain-echoes-v2';
+const CACHE = 'rain-echoes-v3';
 const ASSETS = [
   './',
   'index.html',

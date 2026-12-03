@@ -73,6 +73,26 @@
     .site-title{ display:none; }
     .rotate-tip{ display:inline; }
   }
+  .portrait-hint{
+    position:fixed; top:14px; left:50%; transform:translateX(-50%);
+    z-index:110; display:flex; align-items:center; gap:10px;
+    width:min(92vw,420px); padding:10px 12px; border-radius:14px;
+    border:1px solid rgba(224,180,119,.4);
+    background:rgba(10,15,24,.96); color:#e6dccb;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    box-shadow:0 16px 44px rgba(0,0,0,.55);
+  }
+  .portrait-hint[hidden]{ display:none; }
+  .portrait-icon{ font-size:20px; color:#e0b477; line-height:1; }
+  .portrait-copy{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .portrait-copy b{ font-size:13px; font-weight:600; color:#f0e3cc; }
+  .portrait-copy span{ font-size:10.5px; color:#8d97a8; }
+  #portraitDismiss{
+    appearance:none; cursor:pointer; flex:0 0 auto; margin-left:auto;
+    border:1px solid rgba(217,160,102,.35); border-radius:999px;
+    background:rgba(217,160,102,.10); color:#e8c79a;
+    font-family:inherit; font-size:11px; padding:6px 10px;
+  }
 
   /* ---------- 触屏控件 ---------- */
   .touch-ui{ position:absolute; inset:0; z-index:4; display:none; pointer-events:none; }
@@ -132,6 +152,7 @@
   .pause-actions button:hover{ border-color:rgba(120,190,255,.6); background:rgba(40,70,120,.6); color:#eef6ff; }
   #pauseBackBtn{ color:#e0b477; }
   #pauseSwapBtn{ grid-column:1 / -1; }
+  .pause-pad-hint{ margin:10px 0 0; font-size:10.5px; color:#7d89a3; letter-spacing:.02em; }
 
   /* ---------- 关卡菜单 ---------- */
   .menu{ display:flex; flex-direction:column; align-items:center; gap:12px; margin:2px auto 18px; }
@@ -211,7 +232,7 @@
   body.compact-ui .control-line,
   body.compact-ui .tip-compact{ display:none; }
   body.compact-ui .how-compact{ display:block; margin:0 auto 8px; }
-  body.compact-ui .menu{ gap:6px; margin:0 auto 8px; }
+  body.compact-ui .menu{ gap:5px; margin:0 auto 8px; }
   body.compact-ui .level-grid{ gap:4px; max-width:360px; }
   body.compact-ui .level-btn{ width:32px; height:27px; font-size:11px; border-radius:6px; }
   body.compact-ui .progress-note{ font-size:10px; }
@@ -287,8 +308,17 @@
         <button type="button" id="pauseBackBtn">返回合集</button>
         <button type="button" id="pauseSwapBtn">交换触屏按钮</button>
       </div>
+      <p id="pausePadHint" class="pause-pad-hint" hidden>手柄：方向键选择 · A 确认 · Start 继续</p>
     </div>
   </div>
+</div>
+<div id="portraitHint" class="portrait-hint" hidden>
+  <span class="portrait-icon">↻</span>
+  <div class="portrait-copy">
+    <b>建议横屏游玩</b>
+    <span>视野更完整，触屏按钮也更好按</span>
+  </div>
+  <button type="button" id="portraitDismiss">仍然竖屏</button>
 </div>
 <div id="swUpdate" class="sw-update" hidden role="status" aria-live="polite">
   <span>有新版本可用</span>
@@ -325,8 +355,32 @@ let leftHanded = false;
 try { leftHanded = localStorage.getItem(LEFT_HAND_KEY) === '1'; } catch(e){}
 document.body.classList.toggle('left-handed', leftHanded);
 const padInput = { left: false, right: false };
-let padPrev = { jump: false, rewind: false, pause: false };
+let padPrev = { jump: false, rewind: false, pause: false, menuUp: false, menuDown: false, menuConfirm: false };
 let padConnected = false;
+const portraitQuery = window.matchMedia
+  ? window.matchMedia('(orientation: portrait) and (pointer: coarse)')
+  : null;
+const PORTRAIT_DISMISS_KEY = 'rain-echoes-portrait-dismissed-v1';
+let portraitDismissed = false;
+try { portraitDismissed = sessionStorage.getItem(PORTRAIT_DISMISS_KEY) === '1'; } catch(e){}
+const portraitHintEl = document.getElementById('portraitHint');
+function syncPortraitHint(){
+  if (!portraitHintEl) return;
+  portraitHintEl.hidden = !(state === 'title' && !portraitDismissed &&
+    portraitQuery && portraitQuery.matches);
+}
+const portraitDismiss = document.getElementById('portraitDismiss');
+if (portraitDismiss){
+  portraitDismiss.addEventListener('click', () => {
+    portraitDismissed = true;
+    try { sessionStorage.setItem(PORTRAIT_DISMISS_KEY, '1'); } catch(e){}
+    syncPortraitHint();
+  });
+}
+if (portraitQuery){
+  if (portraitQuery.addEventListener) portraitQuery.addEventListener('change', syncPortraitHint);
+  else if (portraitQuery.addListener) portraitQuery.addListener(syncPortraitHint);
+}
 const stage = document.getElementById('stage');
 function syncCompactUI(){
   document.body.classList.toggle('compact-ui', stage.clientHeight < 500);
@@ -586,9 +640,23 @@ function recordChallengeClear(){
   try { localStorage.setItem(CHALLENGE_KEY, JSON.stringify(rec)); } catch(e){}
   lastChallengeRun = { time: elapsed, deaths, isBest, record: rec };
 }
+function resetChallengeRecord(){
+  try { localStorage.removeItem(CHALLENGE_KEY); } catch(e){}
+  challengeRecord = null;
+  lastChallengeRun = null;
+}
 function toggleMute(){
   muted = !muted;
   showToast(muted ? '已静音 · 按 M 恢复' : '声音已开启');
+}
+function movePadFocus(root, dir){
+  const items = Array.from(root.querySelectorAll('button'))
+    .filter(btn => !btn.disabled && btn.offsetParent !== null);
+  if (!items.length) return;
+  let idx = items.indexOf(document.activeElement);
+  if (idx < 0) idx = dir > 0 ? -1 : 0;
+  idx = (idx + dir + items.length) % items.length;
+  items[idx].focus();
 }
 function pollGamepad(){
   padInput.left = false;
@@ -603,7 +671,7 @@ function pollGamepad(){
   }
   if (!pad){
     if (padConnected){ padConnected = false; showToast('手柄已断开'); }
-    padPrev = { jump: false, rewind: false, pause: false };
+    padPrev = { jump: false, rewind: false, pause: false, menuUp: false, menuDown: false, menuConfirm: false };
     return;
   }
   if (!padConnected){
@@ -611,6 +679,7 @@ function pollGamepad(){
     showToast('手柄已连接 · A 跳 · X 回溯 · Start 暂停', 4);
   }
   const ax = pad.axes && pad.axes.length ? pad.axes[0] : 0;
+  const ay = pad.axes && pad.axes.length > 1 ? pad.axes[1] : 0;
   const btn = (i) => !!(pad.buttons && pad.buttons[i] &&
     (pad.buttons[i].pressed || pad.buttons[i].value > 0.5));
   padInput.left = ax < -0.35 || btn(14);
@@ -618,15 +687,35 @@ function pollGamepad(){
   const jump = btn(0) || btn(7) || btn(12);
   const rewind = btn(2) || btn(1);
   const pause = btn(9);
+  const menuUp = btn(12) || ay < -0.55;
+  const menuDown = btn(13) || ay > 0.55;
+  const menuConfirm = btn(0);
+
   if (state === 'playing'){
     if (jump && !padPrev.jump) player.jumpBuf = 0.12;
     if (rewind && !padPrev.rewind) tryRewind();
   }
+
+  const menuRoot = state === 'paused'
+    ? pauseMenu
+    : ((state === 'title' || state === 'win') && !overlay.classList.contains('hidden'))
+      ? overlay
+      : null;
+  if (menuRoot){
+    if (menuUp && !padPrev.menuUp) movePadFocus(menuRoot, -1);
+    if (menuDown && !padPrev.menuDown) movePadFocus(menuRoot, 1);
+    if (menuConfirm && !padPrev.menuConfirm){
+      const active = document.activeElement;
+      if (active && menuRoot.contains(active) && active.tagName === 'BUTTON') active.click();
+      else movePadFocus(menuRoot, 1);
+    }
+  }
+
   if (pause && !padPrev.pause){
     if (state === 'playing') openPause();
     else if (state === 'paused') closePause();
   }
-  padPrev = { jump, rewind, pause };
+  padPrev = { jump, rewind, pause, menuUp, menuDown, menuConfirm };
 }
 
 /* ---------- 进度存档 ---------- */
@@ -761,6 +850,7 @@ function restoreCheckpoint(cp){
   overlay.classList.add('hidden');
   overlay.innerHTML = '';
   setPauseVisible(true);
+  syncPortraitHint();
   showToast('已恢复上次位置');
 }
 
@@ -817,6 +907,8 @@ function openPause(){
   pauseMenu.classList.remove('hidden');
   const resume = document.getElementById('pauseResumeBtn');
   if (resume) resume.focus();
+  const padHint = document.getElementById('pausePadHint');
+  if (padHint) padHint.hidden = !padConnected;
 }
 function closePause(){
   if (state !== 'paused') return;
@@ -1995,6 +2087,9 @@ function showTitle(){
               ' · 最少死亡 ' + best.bestDeaths + (best.noDeath ? ' · 无死亡' : '') + '</span>'
             : '') + '</p>' +
         '<button type="button" class="link-reset" id="resetProgressBtn">从头开始（清除进度）</button>' +
+        (best && best.clears
+          ? '<button type="button" class="link-reset" id="clearChallengeBtn">清除挑战记录</button>'
+          : '') +
       '</div>'
     : '';
 
@@ -2040,12 +2135,20 @@ function showTitle(){
         startNewRun();
       }
     });
+    const clearChallenge = document.getElementById('clearChallengeBtn');
+    if (clearChallenge) clearChallenge.addEventListener('click', () => {
+      if (window.confirm('清除挑战关的最快用时、最少死亡和无死亡记录？')){
+        resetChallengeRecord();
+        showTitle();
+      }
+    });
   } else {
     document.getElementById('startBtn').addEventListener('click', () => {
       initAudio();
       startAtLevel(0);
     });
   }
+  syncPortraitHint();
 }
 
 function beginLevel(i){
@@ -2064,6 +2167,7 @@ function beginLevel(i){
   overlay.classList.add('hidden');
   overlay.innerHTML = '';
   setPauseVisible(true);
+  syncPortraitHint();
 }
 
 function startAtLevel(i){
@@ -2110,6 +2214,7 @@ function showWin(){
     state = 'title';
     showTitle();
   });
+  syncPortraitHint();
 }
 
 /* ---------- 输入事件 ---------- */
@@ -2230,7 +2335,7 @@ window.__rewind = {
   kill(){ die('spike'); },
   setChallengeTime(t){ challengeElapsed = Math.max(0, Number(t) || 0); },
   finishChallenge(){ if (levelIndex !== CHALLENGE_INDEX) return; winLevel(); if (state === 'clear'){ state = 'win'; showWin(); } },
-  clearChallengeRecord(){ try { localStorage.removeItem(CHALLENGE_KEY); } catch(e){} challengeRecord = null; lastChallengeRun = null; },
+  clearChallengeRecord(){ resetChallengeRecord(); },
   resetProgress(){ clearProgress(); },
   setProgress(u, shards){
     unlocked = clamp(parseInt(u, 10) || 0, 0, LEVELS.length);

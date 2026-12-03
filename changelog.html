@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="雨夜回响更新日志：回溯与雨夜敲门人的版本记录。" />
+<title>更新日志 · 雨夜回响</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="icon" href="favicon.ico" sizes="any" />
+<meta name="theme-color" content="#0b1122" />
+<style>
+  :root{
+    --ink:#e6ebf4; --muted:#8f9bb0; --amber:#d9a066;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    color-scheme:dark;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ min-height:100%; }
+  body{
+    margin:0; min-height:100svh; padding:clamp(36px,7vh,76px) 20px 48px;
+    background:
+      radial-gradient(900px 600px at 18% 0%, rgba(60,110,190,.16), transparent 65%),
+      radial-gradient(700px 500px at 85% 30%, rgba(190,120,60,.10), transparent 65%),
+      #070a11;
+    color:var(--ink); font-family:var(--sans); overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:-20%; z-index:0; pointer-events:none;
+    background-image:repeating-linear-gradient(100deg,
+      transparent 0 10px, rgba(150,190,240,.038) 10px 11px, transparent 11px 26px);
+    background-size:420px 420px; animation:rainMove .9s linear infinite; opacity:.45;
+  }
+  @keyframes rainMove{ from{ background-position:0 0 } to{ background-position:-80px 420px } }
+  main{ position:relative; z-index:1; width:min(680px,100%); margin:0 auto; }
+  .head{ margin-bottom:34px; }
+  .kicker{ margin:0 0 16px; font-size:11px; letter-spacing:.42em; color:var(--amber); }
+  h1{
+    margin:0 0 12px; font-family:var(--serif); font-size:clamp(32px,6vw,48px);
+    letter-spacing:.08em; color:#f0eadf;
+  }
+  .sub{ margin:0; color:var(--muted); font-size:13.5px; line-height:1.9; }
+  .entry{
+    position:relative; padding:0 0 28px 22px; border-left:1px solid rgba(150,170,200,.16);
+  }
+  .entry:last-child{ border-left-color:transparent; padding-bottom:0; }
+  .entry::before{
+    content:""; position:absolute; left:-4px; top:6px; width:7px; height:7px;
+    border-radius:50%; background:var(--amber); box-shadow:0 0 12px rgba(217,160,102,.5);
+  }
+  .date{ margin:0 0 10px; font-size:11.5px; letter-spacing:.14em; color:#c99a63; }
+  .entry h2{ margin:0 0 10px; font-family:var(--serif); font-size:20px; letter-spacing:.05em; color:#f0e3cc; }
+  .entry ul{ margin:0; padding-left:18px; color:#9aa7bb; font-size:13px; line-height:1.95; }
+  .entry li{ margin:0 0 5px; }
+  .entry li::marker{ color:rgba(217,160,102,.65); }
+  .back{
+    display:inline-flex; margin-top:34px; color:#aebbd8; text-decoration:none;
+    font-size:12.5px; padding:7px 14px; border-radius:999px;
+    border:1px solid rgba(140,170,230,.18); background:rgba(10,16,32,.55);
+  }
+  .back:hover{ color:#e8f0ff; border-color:rgba(120,180,255,.45); }
+  @media (prefers-reduced-motion: reduce){
+    body::before{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <p class="kicker">RAIN ECHOES · CHANGELOG</p>
+    <h1>更新日志</h1>
+    <p class="sub">两个游戏，一个雨夜。这里记录每次值得留下的改动。</p>
+  </header>
+
+  <section class="entry">
+    <p class="date">2026-12-03</p>
+    <h2>全收集、设置与细节打磨</h2>
+    <ul>
+      <li>《回溯》集齐 7 枚碎片后解锁「记忆完整」与通关后日谈</li>
+      <li>《回溯》支持手柄，暂停菜单可交换触屏按钮</li>
+      <li>《雨夜敲门人》新增阅读设置：正常 / 快速 / 立即显示</li>
+      <li>线索笔记本增加新线索提醒；结局册支持筛选，9/9 后解锁「雨停之后」尾声</li>
+      <li>两个游戏新增专属分享卡；PWA 补 maskable 图标和更新提示</li>
+      <li>新增 404 页面、安全响应头、弹窗焦点陷阱与读屏播报</li>
+    </ul>
+  </section>
+
+  <section class="entry">
+    <p class="date">2026-12-02</p>
+    <h2>挑战关与第九结局</h2>
+    <ul>
+      <li>《回溯》新增第 7 关「挑战关 · 风口」，加入上下扫动的风口刀刃与第 7 枚碎片</li>
+      <li>《雨夜敲门人》新增外卖员小周人物线，以及第九结局《顺路的人》</li>
+      <li>挑战关增加计时、最快纪录、最少死亡与无死亡徽章</li>
+      <li>新增暂停菜单、关卡内检查点、分享封面与离线缓存</li>
+    </ul>
+  </section>
+
+  <section class="entry">
+    <p class="date">2026-12-01</p>
+    <h2>雨夜回响上线</h2>
+    <ul>
+      <li>《回溯》与《雨夜敲门人》首次上线</li>
+      <li>支持键盘、触屏、断点续读与结局收集</li>
+    </ul>
+  </section>
+
+  <a class="back" href="index.html">← 返回合集</a>
+</main>
+</body>
+</html>

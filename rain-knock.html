@@ -234,6 +234,18 @@
     font-family:var(--sans); font-size:11.5px; letter-spacing:.08em;
     color:#5f6b80; pointer-events:none;
   }
+  .typing-skip{
+    appearance:none; cursor:pointer; grid-column:1 / -1; justify-self:center;
+    margin:4px 0 0; padding:6px 14px; border-radius:999px;
+    border:1px dashed rgba(150,170,200,.28); background:transparent;
+    color:#8d97a8; font-family:var(--sans); font-size:11.5px; letter-spacing:.06em;
+  }
+  .typing-skip:hover{ color:#e3d3b7; border-color:rgba(217,160,102,.45); }
+  .typing-skip:focus-visible{ outline:2px solid rgba(217,160,102,.45); outline-offset:2px; }
+  .sr-only{
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
 
   /* ---------- 结局卡 ---------- */
   .ending-card{
@@ -502,6 +514,7 @@
   <main id="story"></main>
   <footer id="choices"></footer>
 </div>
+<div id="srStatus" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
 <div id="startScreen" class="screen">
   <a class="screen-back" href="index.html">← 返回合集</a>
@@ -605,6 +618,7 @@ const settingsClose = $('settingsClose');
 const startSettingsBtn = $('startSettingsBtn');
 const galleryFilters = $('galleryFilters');
 const epilogueCard = $('epilogueCard');
+const srStatus = $('srStatus');
 
 const RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SAVE_KEY = 'rain-knock-endings-v1';
@@ -977,6 +991,14 @@ let skipAll = false;
 let activeFinish = null;
 let confirmTimer = null;
 let galleryFilter = 'all';
+let srTimer = null;
+
+function announce(text){
+  if (!srStatus) return;
+  srStatus.textContent = '';
+  clearTimeout(srTimer);
+  srTimer = setTimeout(() => { srStatus.textContent = text; }, 40);
+}
 
 function loadSeenClues(){
   try {
@@ -1078,6 +1100,7 @@ function typeParagraph(text, token){
 
     if (RM || skipAll || textSpeed === 'instant'){
       p.textContent = text;
+      announce(text);
       scrollIfNear(false);
       resolve();
       return;
@@ -1093,6 +1116,7 @@ function typeParagraph(text, token){
       done = true;
       clearInterval(iv);
       p.textContent = text;
+      announce(text);
       activeFinish = null;
       scrollIfNear(false);
       resolve();
@@ -1125,7 +1149,14 @@ async function appendNode(id){
   const node = NODES[id];
   if (node.end) clearResume();
   else saveResume(id);
-  choices.innerHTML = '<p class="typing-hint">轻点正文可跳过文字动画</p>';
+  choices.innerHTML = '<button type="button" class="typing-skip">跳过文字动画</button>';
+  const skipBtn = choices.querySelector('.typing-skip');
+  if (skipBtn){
+    skipBtn.addEventListener('click', () => {
+      skipAll = true;
+      if (activeFinish) activeFinish();
+    });
+  }
 
   if (node.chapter){
     const ch = document.createElement('div');
@@ -1213,6 +1244,7 @@ function appendClueEntry(clueId, text){
   wrap.appendChild(tag);
   wrap.appendChild(p);
   story.appendChild(wrap);
+  announce('获得线索：' + CLUES[clueId] + '。' + text);
   scrollIfNear(true);
 }
 
@@ -1277,6 +1309,7 @@ function showEnding(id){
   card.appendChild(gal);
   story.appendChild(card);
   choices.innerHTML = '';
+  announce('结局：' + meta.title + '。' + meta.line);
 
   setTimeout(() => {
     card.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'nearest' });

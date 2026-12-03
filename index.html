@@ -202,6 +202,16 @@
   }
   .sw-update .sw-dismiss{ padding:4px 6px; background:transparent; color:#8d97a8; font-size:16px; line-height:1; }
 
+  .install-row{ margin-top:18px; text-align:center; }
+  .install-row[hidden]{ display:none; }
+  .install-btn{
+    appearance:none; cursor:pointer; font-family:var(--sans); font-size:12px;
+    color:#cfe0ff; padding:8px 16px; border-radius:999px;
+    border:1px solid rgba(140,180,255,.28); background:rgba(20,32,55,.55);
+    transition:color .15s, border-color .15s, background .15s;
+  }
+  .install-btn:hover{ color:#f0d9b8; border-color:rgba(217,160,102,.45); background:rgba(217,160,102,.07); }
+
   @media (max-width:560px){
     .card{ padding:22px 20px 20px; }
     .desc{ min-height:0; }
@@ -219,7 +229,7 @@
     <p class="kicker">雨夜回响 · RAIN ECHOES</p>
     <h1>两个游戏，<br>一个<em>雨夜</em>。</h1>
     <p class="sub">一个关于时间。一个关于信任。</p>
-    <p class="recent">最近更新 · <b>线索笔记本 / 挑战纪录 / 小屏适配</b></p>
+    <p class="recent">最近更新 · <b>全收集奖励 / 阅读设置 / 挑战纪录</b></p>
   </header>
 
   <section class="cards">
@@ -245,10 +255,13 @@
       <div class="go">开始故事 <span>→</span></div>
     </a>
   </section>
+  <div id="installRow" class="install-row" hidden>
+    <button type="button" id="installBtn" class="install-btn" hidden>添加到主屏幕</button>
+  </div>
 
   <footer>
     <span>两个游戏均可离线游玩，双击 HTML 文件即可打开。</span>
-    <span>建议使用 Chrome / Edge · <a href="https://github.com/GuiJi7z/rain-echoes" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/GuiJi7z/rain-echoes/commits/main" target="_blank" rel="noopener">更新记录</a> · <a href="https://github.com/GuiJi7z/rain-echoes/issues" target="_blank" rel="noopener">反馈</a></span>
+    <span>建议使用 Chrome / Edge · <a href="https://github.com/GuiJi7z/rain-echoes" target="_blank" rel="noopener">GitHub</a> · <a href="changelog.html">更新记录</a> · <a href="https://github.com/GuiJi7z/rain-echoes/issues" target="_blank" rel="noopener">反馈</a></span>
   </footer>
 </main>
 <div id="swUpdate" class="sw-update" hidden role="status" aria-live="polite">
@@ -262,10 +275,33 @@
   var box = document.getElementById('swUpdate');
   var refresh = document.getElementById('swUpdateBtn');
   var close = document.getElementById('swUpdateClose');
+  var installBtn = document.getElementById('installBtn');
+  var installRow = document.getElementById('installRow');
+  var deferredInstall = null;
   if (!box) return;
   function show(){ box.hidden = false; }
   if (refresh) refresh.addEventListener('click', function(){ location.reload(); });
   if (close) close.addEventListener('click', function(){ box.hidden = true; });
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    if (installRow) installRow.hidden = false;
+    if (installBtn) installBtn.hidden = false;
+  });
+  if (installBtn) installBtn.addEventListener('click', function () {
+    if (!deferredInstall) return;
+    var prompt = deferredInstall;
+    deferredInstall = null;
+    installBtn.hidden = true;
+    if (installRow) installRow.hidden = true;
+    try { prompt.prompt(); } catch (e) {}
+    if (prompt.userChoice) prompt.userChoice.catch(function () {});
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredInstall = null;
+    if (installRow) installRow.hidden = true;
+    if (installBtn) installBtn.hidden = true;
+  });
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js').then(function (reg) {
       if (reg.waiting && navigator.serviceWorker.controller) show();

@@ -1,5 +1,5 @@
 /* 雨夜回响 · 离线缓存 */
-const CACHE = 'rain-echoes-v3';
+const CACHE = 'rain-echoes-v4';
 const ASSETS = [
   './',
   'index.html',
@@ -7,6 +7,8 @@ const ASSETS = [
   'time-rewind.html',
   'rain-knock',
   'rain-knock.html',
+  'changelog',
+  'changelog.html',
   '404.html',
   'favicon.ico',
   'favicon.svg',
